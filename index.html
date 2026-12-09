@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IOE Student Toolkit — BCT</title>
+<meta name="description" content="Free, offline-first toolkit for BCT students at IOE Pulchowk: class routine, assignment tracker, exam countdowns, GPA calculator. Your data never leaves your device.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div>
+      <h1>IOE Student Toolkit</h1>
+      <p class="subtitle">BCT &middot; IOE Pulchowk &middot; offline-first &middot; your data stays on your device</p>
+    </div>
+    <div class="today-box" id="todayBox">
+      <span class="today-label">Today</span>
+      <strong id="todayDate">—</strong>
+      <span id="todayDay">—</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Next class hint -->
+  <section class="card next-class" id="nextClassCard" aria-live="polite">
+    <h2>Up next</h2>
+    <p id="nextClassText">Add classes to your routine to see what's next.</p>
+  </section>
+
+  <div class="grid">
+    <!-- Routine -->
+    <section class="card span-2" id="routineSection">
+      <div class="card-head">
+        <h2>Weekly Routine <span class="hint">Sun&ndash;Fri &middot; Nepal week</span></h2>
+        <button class="btn" id="addClassBtn" type="button">+ Add class</button>
+      </div>
+      <p class="note">Your routine starts empty except for one clearly-labelled example. Edit or delete it, then add your real classes.</p>
+      <div class="table-scroll">
+        <table class="routine-table" id="routineTable">
+          <thead>
+            <tr><th>Day</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Room</th><th></th></tr>
+          </thead>
+          <tbody id="routineBody"></tbody>
+        </table>
+      </div>
+      <p class="empty-msg" id="routineEmpty" hidden>No classes yet. Tap “+ Add class” to build your routine.</p>
+
+      <form class="form" id="classForm" hidden>
+        <h3 id="classFormTitle">Add a class</h3>
+        <label>Day
+          <select id="classDay" required>
+            <option value="0">Sunday</option><option value="1">Monday</option>
+            <option value="2">Tuesday</option><option value="3">Wednesday</option>
+            <option value="4">Thursday</option><option value="5">Friday</option>
+          </select>
+        </label>
+        <label>Start time <input type="time" id="classStart" required></label>
+        <label>End time <input type="time" id="classEnd" required></label>
+        <label>Subject <input type="text" id="classSubject" placeholder="e.g. Communication English" required></label>
+        <label>Teacher <input type="text" id="classTeacher" placeholder="Optional"></label>
+        <label>Room <input type="text" id="classRoom" placeholder="Optional"></label>
+        <div class="form-actions">
+          <button class="btn primary" type="submit">Save class</button>
+          <button class="btn" type="button" id="classCancelBtn">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Assignments -->
+    <section class="card span-2" id="assignmentSection">
+      <div class="card-head">
+        <h2>Assignments</h2>
+        <button class="btn" id="addAssignmentBtn" type="button">+ Add assignment</button>
+      </div>
+      <div class="sort-row">
+        <label>Sort
+          <select id="assignmentSort">
+            <option value="due">By due date</option>
+            <option value="subject">By subject</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="hideDone"> Hide done</label>
+      </div>
+      <ul class="list" id="assignmentList"></ul>
+      <p class="empty-msg" id="assignmentEmpty" hidden>No assignments yet.</p>
+
+      <form class="form" id="assignmentForm" hidden>
+        <h3 id="assignmentFormTitle">Add an assignment</h3>
+        <label>Subject
+          <select id="assignmentSubject" required></select>
+        </label>
+        <label>Title <input type="text" id="assignmentTitle" placeholder="e.g. Assignment I — Technical Communication" required></label>
+        <label>Due date <input type="date" id="assignmentDue" required></label>
+        <label>Status
+          <select id="assignmentStatus">
+            <option value="todo">To do</option>
+            <option value="doing">Doing</option>
+            <option value="done">Done</option>
+          </select>
+        </label>
+        <div class="form-actions">
+          <button class="btn primary" type="submit">Save assignment</button>
+          <button class="btn" type="button" id="assignmentCancelBtn">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Exams -->
+    <section class="card" id="examSection">
+      <div class="card-head">
+        <h2>Exam Countdown</h2>
+        <button class="btn" id="addExamBtn" type="button">+ Add exam</button>
+      </div>
+      <ul class="list" id="examList"></ul>
+      <p class="empty-msg" id="examEmpty" hidden>No exams added yet. Add one to start the countdown.</p>
+      <form class="form" id="examForm" hidden>
+        <h3>Add an exam</h3>
+        <label>Exam name <input type="text" id="examName" placeholder="e.g. Mid-term — Communication English" required></label>
+        <label>Date <input type="date" id="examDate" required></label>
+        <div class="form-actions">
+          <button class="btn primary" type="submit">Save exam</button>
+          <button class="btn" type="button" id="examCancelBtn">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Subjects -->
+    <section class="card" id="subjectSection">
+      <div class="card-head">
+        <h2>Subjects this semester</h2>
+      </div>
+      <ul class="list chips" id="subjectList"></ul>
+      <form class="form inline-form" id="subjectForm">
+        <label class="sr-only" for="subjectName">Add a subject</label>
+        <input type="text" id="subjectName" placeholder="Add a subject…" required>
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+      <p class="note">Only “Communication English” is pre-filled — it is the one subject verified for this semester. Add the rest yourself.</p>
+    </section>
+
+    <!-- GPA calculator -->
+    <section class="card" id="gpaSection">
+      <div class="card-head">
+        <h2>GPA Calculator</h2>
+        <button class="btn" id="gpaResetBtn" type="button">Clear</button>
+      </div>
+      <p class="note">IOE-style 4.0 scale: A = 4.0, A&minus; = 3.7, B+ = 3.3, B = 3.0, B&minus; = 2.7, C+ = 2.3, C = 2.0, C&minus; = 1.7, D = 1.0, F = 0. Enter marks (0&ndash;100) or pick a grade per subject.</p>
+      <div id="gpaRows"></div>
+      <button class="btn" id="gpaAddRowBtn" type="button">+ Add subject row</button>
+      <div class="gpa-result" id="gpaResult" aria-live="polite">Add marks to see your GPA.</div>
+    </section>
+
+    <!-- Data -->
+    <section class="card" id="dataSection">
+      <div class="card-head"><h2>Your data</h2></div>
+      <p class="note">Everything is stored in this browser only (localStorage). Nothing is sent anywhere. Export a backup before clearing your browser data.</p>
+      <div class="form-actions">
+        <button class="btn" id="exportBtn" type="button">Export backup (.json)</button>
+        <label class="btn file-btn">Import backup
+          <input type="file" id="importFile" accept="application/json" hidden>
+        </label>
+        <button class="btn danger" id="wipeBtn" type="button">Erase all data</button>
+      </div>
+      <p class="note" id="dataStatus" aria-live="polite"></p>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap footer">
+  <p>IOE Student Toolkit &middot; free &amp; open source (MIT) &middot; Built for BCT students at IOE Pulchowk. Not affiliated with IOE or Tribhuvan University.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
