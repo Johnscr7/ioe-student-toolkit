@@ -51,8 +51,8 @@ Everything else — your routine, other subjects, exam dates, teacher names — 
 
 ## Tech
 
-- Plain HTML and JavaScript, styled with **Tailwind CSS v4**. The compiled stylesheet (`tailwind.css`) is committed to the repo, so the app runs with no CDN and no runtime build — fully offline-first.
-- To change the design: edit `src/input.css`, then rebuild with `npm install && npm run build:css` (requires Node 20+).
+- Plain HTML and JavaScript, styled with **Tailwind CSS v4 via CDN** (`cdn.jsdelivr.net/npm/@tailwindcss/browser@4`) — the theme and component styles live in a `<style type="text/tailwindcss">` block in `index.html`, so there is no build step to deploy. Note: the styling needs internet on first load; your data (localStorage) still works offline.
+- The local build files (`src/input.css`, `tailwind.css`, `package.json`) are kept as a backup — `npm run build:css` rebuilds the same design into `tailwind.css` if you ever want to go back to fully offline styling.
 - Data is stored in `localStorage` under the key `ioe-toolkit-v1`.
 - Works from `file://` and any static host.
 - Mobile-friendly, single-page app.
