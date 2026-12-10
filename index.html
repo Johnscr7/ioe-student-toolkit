@@ -17,8 +17,6 @@
   --color-forest-600: #0e7a54;
   --color-forest-100: #dcefe6;
   --color-forest-50: #eef7f2;
-  --color-gold-400: #e8a33d;
-  --color-gold-100: #fdf3df;
   --color-mist-50: #f4f6f3;
   --color-mist-100: #e9edea;
   --color-mist-200: #d8dfda;
@@ -31,14 +29,14 @@
     @apply rounded-2xl border border-mist-200 bg-white p-5 shadow-[0_1px_2px_rgba(16,32,24,.05),0_4px_16px_rgba(16,32,24,.06)] sm:p-6;
   }
   .card-title {
-    @apply flex items-center gap-2.5 text-lg font-bold tracking-tight text-ink;
+    @apply flex items-center gap-2 text-lg font-semibold text-ink;
   }
   .card-title::before {
     content: "";
-    @apply h-2.5 w-2.5 shrink-0 rounded-[4px] bg-gold-400;
+    @apply h-2 w-2 shrink-0 rounded-[4px] bg-forest-700;
   }
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-mist-200 bg-white px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-mist-50 active:translate-y-px;
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-mist-200 bg-white px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-mist-50 active:translate-y-px;
   }
   .btn.primary {
     @apply border-forest-700 bg-forest-700 text-white hover:border-forest-900 hover:bg-forest-900;
@@ -55,25 +53,25 @@
   .field input,
   .field select,
   .input {
-    @apply w-full rounded-xl border border-mist-200 bg-white px-3 py-2.5 text-sm font-normal text-ink outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-600/25;
+    @apply w-full rounded-lg border border-mist-200 bg-white px-3 py-2.5 text-sm font-normal text-ink outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-600/25;
   }
   .badge {
-    @apply inline-block rounded-full bg-forest-100 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-forest-700;
+    @apply font-mono text-xs whitespace-nowrap text-mist-500 tabular-nums;
   }
-  .badge.warn { @apply bg-amber-100 text-amber-800; }
-  .badge.bad { @apply bg-red-100 text-red-700; }
+  .badge.warn { @apply text-amber-700; }
+  .badge.bad { @apply text-red-700; }
 }
 html { scroll-behavior: smooth; }
 </style>
 </head>
 <body class="bg-mist-50 font-sans text-ink antialiased">
 
-<header class="bg-gradient-to-br from-forest-950 via-forest-700 to-forest-600 pb-6 text-white shadow-[0_4px_24px_rgba(7,56,42,.25)]">
+<header class="bg-forest-950 pb-6 text-white">
   <div class="mx-auto max-w-3xl px-5 pt-8">
-    <div class="flex items-start gap-3.5">
-      <div class="grid h-13 w-13 shrink-0 place-items-center rounded-2xl border border-white/30 bg-white/15 text-xl font-extrabold tracking-tight" aria-hidden="true">LD</div>
+    <div class="flex items-start gap-4">
+      <div class="grid h-13 w-13 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 text-xl font-semibold" aria-hidden="true">LD</div>
       <div>
-        <h1 class="text-2xl leading-tight font-extrabold tracking-tight sm:text-[1.7rem]">LabDrop</h1>
+        <h1 class="text-2xl leading-tight font-semibold sm:text-[1.7rem]">LabDrop</h1>
         <p class="mt-1 max-w-[52ch] text-sm text-white/85">Lab file share — upload your lab work, get a password-protected link that expires. No more photographing the lab PC screen.</p>
       </div>
     </div>
@@ -83,11 +81,11 @@ html { scroll-behavior: smooth; }
 <main class="mx-auto max-w-3xl px-5 py-6">
   <section class="card">
     <h2 class="card-title">Share a lab file</h2>
-    <p class="mt-1 text-sm text-mist-500">Zip your lab folder, then drop the .zip here (or drop a whole folder and it gets zipped in your browser). Max 5 MB. Allowed: pdf, docx, zip, py, c, cpp, png, jpg.</p>
+    <p class="mt-1 font-mono text-xs leading-relaxed text-mist-500">Zip your lab folder, then drop the .zip here (or drop a whole folder and it gets zipped in your browser). Max 5 MB. Allowed: pdf, docx, zip, images, and programming files — py, c, cpp, h, html, css, js, ts, jsx, tsx, json, ipynb, java, go, rs, php, rb, sh, sql, md, txt, xml, yaml, csv.</p>
 
     <!-- Drop zone -->
-    <div id="dropZone" class="mt-4 cursor-pointer rounded-2xl border-2 border-dashed border-mist-200 bg-mist-50 px-4 py-10 text-center transition hover:border-forest-600 hover:bg-forest-50" tabindex="0" role="button" aria-label="Choose files or a folder">
-      <p class="text-base font-bold">Drop files or a folder here</p>
+    <div id="dropZone" class="mt-4 cursor-pointer rounded-xl border-2 border-dashed border-mist-200 bg-mist-50 px-4 py-10 text-center transition-colors hover:border-forest-600 hover:bg-forest-50" tabindex="0" role="button" aria-label="Choose files or a folder">
+      <p class="text-base font-semibold">Drop files or a folder here</p>
       <p class="mt-1 text-sm text-mist-500">or click to browse</p>
       <div class="mt-4 flex flex-wrap justify-center gap-2">
         <button type="button" id="browseFilesBtn" class="btn primary">Choose files</button>
@@ -98,7 +96,7 @@ html { scroll-behavior: smooth; }
     </div>
 
     <!-- Selected file -->
-    <div id="picked" class="mt-4 hidden rounded-xl border border-mist-200 bg-white px-4 py-3">
+    <div id="picked" class="mt-4 hidden rounded-lg border border-mist-200 bg-white px-4 py-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p id="pickedName" class="font-semibold"></p>
@@ -115,27 +113,27 @@ html { scroll-behavior: smooth; }
         <input type="password" id="password" placeholder="Set a password for the link" autocomplete="new-password" minlength="4" required>
       </label>
       <div class="field">Link expires after
-        <div class="flex items-center rounded-xl border border-mist-200 bg-mist-50 px-3 py-2.5 text-sm font-normal text-ink">1 day — every link expires after 24 hours</div>
+        <div class="flex items-center rounded-lg border border-mist-200 bg-mist-50 px-3 py-2.5 text-sm font-normal text-ink">1 day — every link expires after 24 hours</div>
       </div>
     </div>
 
     <button type="button" id="uploadBtn" class="btn primary mt-5 w-full py-3 text-base" disabled>Upload &amp; create link</button>
     <p id="uploadStatus" class="mt-3 hidden text-sm font-semibold"></p>
-    <p id="uploadError" class="mt-3 hidden rounded-xl bg-red-100 px-4 py-3 text-sm font-semibold text-red-700"></p>
+    <p id="uploadError" class="mt-3 hidden rounded-lg bg-red-100 px-4 py-3 text-sm font-semibold text-red-700"></p>
 
     <!-- Result -->
-    <div id="result" class="mt-6 hidden rounded-2xl border border-forest-100 bg-forest-50 p-5">
-      <h3 class="text-base font-bold">Your link is ready</h3>
+    <div id="result" class="mt-6 hidden rounded-xl border border-forest-100 bg-forest-50 p-5">
+      <h3 class="text-base font-semibold">Your link is ready <span class="font-mono text-xs font-normal text-mist-500">· 24H</span></h3>
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <input id="linkOut" readonly class="input flex-1 font-mono text-sm" value="">
         <button type="button" id="copyBtn" class="btn primary">Copy link</button>
       </div>
       <div class="mt-4 flex flex-wrap items-start gap-5">
-        <img id="qrImg" alt="QR code for the download link" class="h-36 w-36 rounded-xl border border-mist-200 bg-white p-2">
+        <img id="qrImg" alt="QR code for the download link" class="h-36 w-36 rounded-lg border border-mist-200 bg-white p-2">
         <div class="text-sm">
           <p><span class="font-semibold">File:</span> <span id="resName"></span></p>
-          <p><span class="font-semibold">Size:</span> <span id="resSize"></span></p>
-          <p><span class="font-semibold">Expires:</span> <span id="resExpiry"></span></p>
+          <p><span class="font-semibold">Size:</span> <span id="resSize" class="font-mono tabular-nums"></span></p>
+          <p><span class="font-semibold">Expires:</span> <span id="resExpiry" class="font-mono tabular-nums"></span></p>
           <p><span class="font-semibold">Malware scan:</span> <span id="resScan" class="badge"></span></p>
           <p class="mt-2 text-mist-500">Anyone with this link <strong class="text-ink">and the password</strong> can download the file. Scan the QR code with your phone — no need to type the link.</p>
         </div>
@@ -155,9 +153,9 @@ html { scroll-behavior: smooth; }
   <section class="card mt-5">
     <h2 class="card-title">Created by</h2>
     <div class="mt-3 flex items-start gap-4">
-      <img src="/assets/john-dhakal.jpg" alt="John Dhakal" class="h-20 w-20 shrink-0 rounded-full border-2 border-gold-400 object-cover" loading="lazy">
+      <img src="/assets/john-dhakal.jpg" alt="John Dhakal" class="h-20 w-20 shrink-0 rounded-full border border-mist-200 object-cover" loading="lazy">
       <div>
-        <p class="font-bold text-ink">John Dhakal</p>
+        <p class="font-semibold text-ink">John Dhakal</p>
         <p class="mt-1 text-sm text-mist-500">Computer Engineering student, building free tools for college students around the world.</p>
         <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
           <a class="text-forest-700 underline" href="https://www.facebook.com/AslJohn1" target="_blank" rel="noopener">Facebook</a>
@@ -174,12 +172,12 @@ html { scroll-behavior: smooth; }
     <p class="mt-2 text-sm text-mist-500">LabDrop is free and runs on free hosting. If it helped you, you can support the project — scan either QR code with your banking app.</p>
     <div class="mt-3 grid grid-cols-2 gap-4">
       <div class="flex flex-col items-center gap-2 text-center">
-        <img src="/assets/khalti-qr.png" alt="Khalti QR code to support John Dhakal" class="h-36 w-36 rounded-xl border border-mist-200 bg-white p-2 sm:h-40 sm:w-40" loading="lazy">
+        <img src="/assets/khalti-qr.png" alt="Khalti QR code to support John Dhakal" class="h-36 w-36 rounded-lg border border-mist-200 bg-white p-2 sm:h-40 sm:w-40" loading="lazy">
         <p class="text-sm font-semibold text-ink">Khalti</p>
         <p class="text-xs text-mist-500">John Dhakal</p>
       </div>
       <div class="flex flex-col items-center gap-2 text-center">
-        <img src="/assets/mobank-qr.png" alt="NIC Asia MoBank QR code to support John Dhakal" class="h-36 w-36 rounded-xl border border-mist-200 bg-white p-2 sm:h-40 sm:w-40" loading="lazy">
+        <img src="/assets/mobank-qr.png" alt="NIC Asia MoBank QR code to support John Dhakal" class="h-36 w-36 rounded-lg border border-mist-200 bg-white p-2 sm:h-40 sm:w-40" loading="lazy">
         <p class="text-sm font-semibold text-ink">NIC Asia MoBank</p>
         <p class="text-xs text-mist-500">John Dhakal</p>
       </div>
@@ -192,17 +190,17 @@ html { scroll-behavior: smooth; }
     <form id="contactForm" class="mt-3 space-y-3">
       <div>
         <label for="cName" class="text-sm font-semibold text-ink">Your name</label>
-        <input id="cName" type="text" required autocomplete="name" class="mt-1 w-full rounded-lg border border-mist-300 px-3 py-2 text-sm" placeholder="Your name">
+        <input id="cName" type="text" required autocomplete="name" class="mt-1 w-full rounded-lg border border-mist-200 px-3 py-2 text-sm" placeholder="Your name">
       </div>
       <div>
         <label for="cEmail" class="text-sm font-semibold text-ink">Your email</label>
-        <input id="cEmail" type="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-mist-300 px-3 py-2 text-sm" placeholder="you@college.edu">
+        <input id="cEmail" type="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-mist-200 px-3 py-2 text-sm" placeholder="you@college.edu">
       </div>
       <div>
         <label for="cMsg" class="text-sm font-semibold text-ink">Message</label>
-        <textarea id="cMsg" required rows="4" class="mt-1 w-full rounded-lg border border-mist-300 px-3 py-2 text-sm" placeholder="Hi John, I'd like to collaborate on…"></textarea>
+        <textarea id="cMsg" required rows="4" class="mt-1 w-full rounded-lg border border-mist-200 px-3 py-2 text-sm" placeholder="Hi John, I'd like to collaborate on…"></textarea>
       </div>
-      <button type="submit" class="rounded-lg bg-forest-700 px-4 py-2 text-sm font-bold text-white hover:bg-forest-600">Send message</button>
+      <button type="submit" class="btn primary">Send message</button>
       <p id="contactNote" class="hidden text-sm text-mist-500">Your email app should have opened with the message ready to send.</p>
     </form>
   </section>
@@ -214,7 +212,7 @@ html { scroll-behavior: smooth; }
 
 <script>
 const MAX_BYTES = 5 * 1024 * 1024;
-const ALLOWED = new Set(["pdf", "docx", "zip", "py", "c", "cpp", "png", "jpg"]);
+const ALLOWED = new Set(["pdf", "docx", "zip", "py", "c", "cpp", "h", "hpp", "html", "css", "js", "ts", "jsx", "tsx", "json", "ipynb", "java", "go", "rs", "php", "rb", "sh", "sql", "md", "txt", "xml", "yaml", "yml", "csv", "png", "jpg"]);
 // API base: set window.__API_BASE__ before this script to point at the
 // backend (e.g. the Render URL). Defaults to same-origin, which is how
 // the Vercel rewrites serve it in production.
@@ -257,7 +255,7 @@ function checkFiles(files) {
     const ext = (f.name.split(".").pop() || "").toLowerCase();
     return !ALLOWED.has(ext);
   });
-  if (bad) { showError(`"${bad.name}" is not an allowed type. Allowed: pdf, docx, zip, py, c, cpp, png, jpg.`); return; }
+  if (bad) { showError(`"${bad.name}" is not an allowed type. Allowed: pdf, docx, zip, images, and programming files (py, c, cpp, html, css, js, ts, json, ipynb, java, go, rs, php, rb, sh, sql, md, txt, xml, yaml, csv).`); return; }
   if (list.length === 1) {
     setPicked(list[0].name, list[0]);
     return;
@@ -285,7 +283,7 @@ async function pickFolder(files) {
   const list = [...files].filter(f => f.size > 0);
   if (!list.length) { showError("That folder is empty."); return; }
   const bad = list.find(f => !ALLOWED.has((f.name.split(".").pop() || "").toLowerCase()));
-  if (bad) { showError(`"${bad.name}" is not an allowed type. Allowed: pdf, docx, zip, py, c, cpp, png, jpg.`); return; }
+  if (bad) { showError(`"${bad.name}" is not an allowed type. Allowed: pdf, docx, zip, images, and programming files (py, c, cpp, html, css, js, ts, json, ipynb, java, go, rs, php, rb, sh, sql, md, txt, xml, yaml, csv).`); return; }
   const folderName = (list[0].webkitRelativePath || "folder").split("/")[0];
   await zipFiles(list, folderName + ".zip");
 }

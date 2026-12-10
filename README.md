@@ -29,7 +29,7 @@ A free, open-source tool for college students.
 - **Link ID:** 32 random hex characters (`secrets.token_hex(16)`, 128 bits) — not guessable.
 - **Encryption:** AES-256-GCM. The key is derived from your password with **Argon2id** (time_cost=3, memory_cost=64 MiB, parallelism=2) + a random 16-byte salt, with a random 12-byte nonce. **The password and the key are never stored.** A wrong password makes GCM decryption fail.
 - **Integrity:** a SHA-256 of the original file is stored and checked on download.
-- **Upload validation:** extension allowlist (`pdf, docx, zip, py, c, cpp, png, jpg`), real content (magic-byte) check, and a ClamAV scan when a daemon is reachable. Zip bombs are rejected (uncompressed cap 50 MB, max 500 entries) and path traversal (`../`) in zip entries is stripped/rejected.
+- **Upload validation:** extension allowlist (`pdf, docx, zip, png, jpg` + programming files: `py, c, cpp, h, hpp, html, css, js, ts, jsx, tsx, json, ipynb, java, go, rs, php, rb, sh, sql, md, txt, xml, yaml, yml, csv`), real content (magic-byte) check, and a ClamAV scan when a daemon is reachable. Zip bombs are rejected (uncompressed cap 50 MB, max 500 entries) and path traversal (`../`) in zip entries is stripped/rejected.
 - **Downloads:** served with `Content-Disposition: attachment` — files are never executed or rendered in the browser.
 - **Rate limits:** 10 uploads/hour per IP; 5 failed password attempts locks a link.
 

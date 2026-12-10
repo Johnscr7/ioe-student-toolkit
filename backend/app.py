@@ -84,7 +84,14 @@ UPLOAD_LIMIT_PER_HOUR = 10
 DOWNLOAD_LIMIT_PER_HOUR = 20
 LINK_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 CLEANUP_SECRET = os.environ.get("CLEANUP_SECRET", "")
-ALLOWED_EXTENSIONS = {"pdf", "docx", "zip", "py", "c", "cpp", "png", "jpg"}
+ALLOWED_EXTENSIONS = {
+    "pdf", "docx", "zip",
+    "py", "c", "cpp", "h", "hpp",
+    "html", "css", "js", "ts", "jsx", "tsx",
+    "json", "ipynb", "java", "go", "rs", "php", "rb", "sh",
+    "sql", "md", "txt", "xml", "yaml", "yml", "csv",
+    "png", "jpg",
+}
 CLAMD_HOST = os.environ.get("CLAMD_HOST", "127.0.0.1")
 CLAMD_PORT = int(os.environ.get("CLAMD_PORT", "3310"))
 
@@ -343,9 +350,33 @@ EXPECTED_MIME = {
     "pdf": "application/pdf",
     "docx": "application/zip",   # docx is a zip container
     "zip": "application/zip",
+    # All source/text formats must be plain UTF-8 text.
     "py": "text/plain",
     "c": "text/plain",
     "cpp": "text/plain",
+    "h": "text/plain",
+    "hpp": "text/plain",
+    "html": "text/plain",
+    "css": "text/plain",
+    "js": "text/plain",
+    "ts": "text/plain",
+    "jsx": "text/plain",
+    "tsx": "text/plain",
+    "json": "text/plain",
+    "ipynb": "text/plain",
+    "java": "text/plain",
+    "go": "text/plain",
+    "rs": "text/plain",
+    "php": "text/plain",
+    "rb": "text/plain",
+    "sh": "text/plain",
+    "sql": "text/plain",
+    "md": "text/plain",
+    "txt": "text/plain",
+    "xml": "text/plain",
+    "yaml": "text/plain",
+    "yml": "text/plain",
+    "csv": "text/plain",
     "png": "image/png",
     "jpg": "image/jpeg",
 }
