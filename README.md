@@ -30,7 +30,7 @@ Download this folder, then double-click index.html.
 
 1. Fork or clone this repo.
 2. In the repo settings, enable GitHub Pages from the `main` branch.
-3. Open the published URL — that's it, there's no build step.
+3. Open the published URL — the built CSS (`tailwind.css`) is committed, so there's no build step to deploy.
 
 **Then:**
 
@@ -51,7 +51,8 @@ Everything else — your routine, other subjects, exam dates, teacher names — 
 
 ## Tech
 
-- Plain HTML, CSS, and JavaScript. No frameworks, no build step, no CDN.
+- Plain HTML and JavaScript, styled with **Tailwind CSS v4**. The compiled stylesheet (`tailwind.css`) is committed to the repo, so the app runs with no CDN and no runtime build — fully offline-first.
+- To change the design: edit `src/input.css`, then rebuild with `npm install && npm run build:css` (requires Node 20+).
 - Data is stored in `localStorage` under the key `ioe-toolkit-v1`.
 - Works from `file://` and any static host.
 - Mobile-friendly, single-page app.
@@ -68,7 +69,7 @@ Ideas and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contributing
 
-Short version: fork, make a small focused change, open a pull request, describe what problem it solves. Please don't add build tools, CDNs, or tracking — the app must stay offline-first and dependency-free. Full guide in [CONTRIBUTING.md](CONTRIBUTING.md).
+Short version: fork, make a small focused change, open a pull request, describe what problem it solves. Please don't add CDNs or tracking — the app must stay offline-first. Full guide in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Privacy
 

@@ -1,0 +1,1 @@
+{"description":"Free, offline-first toolkit for IOE Pulchowk BCT students.","devDependencies":{"@tailwindcss/cli":"^4.0.0","tailwindcss":"^4.0.0"},"name":"ioe-student-toolkit","private":true,"scripts":{"build:css":"tailwindcss -i src/input.css -o tailwind.css --minify","watch:css":"tailwindcss -i src/input.css -o tailwind.css --watch"},"version":"1.1.0"}
