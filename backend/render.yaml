@@ -1,0 +1,37 @@
+# Render Blueprint — IOE Student Toolkit (free web service)
+# In the Render dashboard: New → Blueprint → point at this repo and
+# select backend/render.yaml. Set the secret env vars when prompted.
+# NOTE: this file lives in backend/ but paths below are relative to the
+# repo root (Render resolves blueprint paths from the repo root).
+
+services:
+  - type: web
+    name: ioe-file-share
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: blobs
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      # Secret for POST /api/cleanup (X-Cleanup-Secret header). Render
+      # generates a random value; the endpoint refuses everything if unset.
+      - key: CLEANUP_SECRET
+        generateValue: true
+      # Optional: comma-separated proxy hosts trusted for X-Forwarded-For
+      # (default "*" in code). Only set if the proxy hosts are known.
+      # - key: TRUSTED_HOSTS
+      #   sync: false
+      # Optional: comma-separated allowed CORS origins. Unset = same-origin
+      # only (Vercel rewrites make browser calls same-origin, so no CORS
+      # is needed). Set to the frontend origin ONLY if the frontend is
+      # ever hosted on a different origin than the API.
+      # - key: CORS_ORIGINS
+      #   sync: false

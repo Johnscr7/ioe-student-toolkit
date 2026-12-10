@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IOE Student Toolkit — BCT</title>
-<meta name="description" content="Free, offline-first toolkit for BCT students at IOE Pulchowk: class routine, assignment tracker, exam countdowns, GPA calculator. Your data never leaves your device.">
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<title>IOE Student Toolkit — Secure Lab File Share</title>
+<meta name="description" content="Share lab files securely: password-protected, expiring download links with QR codes. For IOE Pulchowk BCT students.">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <style type="text/tailwindcss">
 @theme {
   --font-sans: ui-sans-system, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -27,7 +28,7 @@
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-mist-200 bg-white p-5 shadow-[0_1px_2px_rgba(16,32,24,.05),0_4px_16px_rgba(16,32,24,.06)] transition-shadow duration-200 hover:shadow-[0_2px_4px_rgba(16,32,24,.06),0_12px_32px_rgba(16,32,24,.10)] sm:p-6;
+    @apply rounded-2xl border border-mist-200 bg-white p-5 shadow-[0_1px_2px_rgba(16,32,24,.05),0_4px_16px_rgba(16,32,24,.06)] sm:p-6;
   }
   .card-title {
     @apply flex items-center gap-2.5 text-lg font-bold tracking-tight text-ink;
@@ -37,7 +38,7 @@
     @apply h-2.5 w-2.5 shrink-0 rounded-[4px] bg-gold-400;
   }
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-mist-200 bg-white px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-mist-200 hover:bg-mist-50 active:translate-y-px;
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-mist-200 bg-white px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-mist-50 active:translate-y-px;
   }
   .btn.primary {
     @apply border-forest-700 bg-forest-700 text-white hover:border-forest-900 hover:bg-forest-900;
@@ -56,251 +57,284 @@
   .input {
     @apply w-full rounded-xl border border-mist-200 bg-white px-3 py-2.5 text-sm font-normal text-ink outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-600/25;
   }
-  .form-panel {
-    @apply mt-4 grid grid-cols-1 gap-3 rounded-xl border border-mist-200 bg-mist-50 p-4 sm:grid-cols-2;
-  }
   .badge {
     @apply inline-block rounded-full bg-forest-100 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-forest-700;
   }
-  .badge.overdue { @apply bg-red-100 text-red-700; }
-  .badge.soon { @apply bg-amber-100 text-amber-800; }
-  .badge.done { @apply bg-gray-200 text-gray-500; }
-  .example-tag {
-    @apply ml-1.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 align-middle text-[0.68rem] font-bold text-amber-800;
-  }
-  .list {
-    @apply mt-3 flex list-none flex-col gap-2.5 p-0;
-  }
-  .list > li {
-    @apply flex flex-wrap items-start justify-between gap-3 rounded-xl border border-mist-200 bg-white px-3.5 py-3 transition hover:border-mist-200 hover:shadow-[0_1px_2px_rgba(16,32,24,.05),0_4px_16px_rgba(16,32,24,.06)];
-  }
-  .list .item-title { @apply font-semibold text-ink; }
-  .list .item-meta { @apply mt-0.5 text-sm text-mist-500; }
-  .list .item-actions { @apply flex flex-wrap items-center gap-1.5; }
-  .list .item-actions select {
-    @apply rounded-lg border border-mist-200 bg-white px-2 py-1 text-xs font-semibold text-ink outline-none focus:border-forest-600;
-  }
-  .list.chips { @apply flex-row flex-wrap; }
-  .list.chips > li { @apply items-center rounded-full px-4 py-2 font-semibold; }
-  .gpa-row {
-    @apply grid grid-cols-[1fr_64px_76px_28px] items-center gap-2 sm:grid-cols-[1fr_90px_90px_32px];
-  }
-  .gpa-row input {
-    @apply w-full rounded-lg border border-mist-200 bg-white px-2.5 py-2 text-sm text-ink outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-600/25;
-  }
-  .routine-table { @apply w-full border-collapse text-[0.93rem]; }
-  .routine-table th {
-    @apply border-b-2 border-mist-200 px-2 py-2.5 text-left text-[0.75rem] font-bold tracking-wide text-mist-500 uppercase;
-  }
-  .routine-table td { @apply border-b border-mist-200 px-2 py-2.5 align-middle; }
-  .routine-table tbody tr { @apply transition hover:bg-mist-50; }
-  .routine-table td:first-child { @apply font-bold whitespace-nowrap; }
+  .badge.warn { @apply bg-amber-100 text-amber-800; }
+  .badge.bad { @apply bg-red-100 text-red-700; }
 }
-
 html { scroll-behavior: smooth; }
-
-@media (max-width: 640px) {
-  .routine-table thead { display: none; }
-  .routine-table, .routine-table tbody, .routine-table tr, .routine-table td { display: block; width: 100%; }
-  .routine-table tbody tr {
-    border: 1px solid var(--color-mist-200);
-    border-radius: 12px;
-    padding: 6px 12px;
-    margin-bottom: 10px;
-  }
-  .routine-table td { border: none; padding: 4px 0; }
-  .routine-table td:nth-child(1) { font-size: 1rem; }
-  .routine-table td:nth-child(2)::before { content: "Time: "; color: var(--color-mist-500); font-size: .82rem; }
-  .routine-table td:nth-child(3)::before { content: "Subject: "; color: var(--color-mist-500); font-size: .82rem; }
-  .routine-table td:nth-child(4)::before { content: "Teacher: "; color: var(--color-mist-500); font-size: .82rem; }
-  .routine-table td:nth-child(5)::before { content: "Room: "; color: var(--color-mist-500); font-size: .82rem; }
-  .routine-table td:last-child { display: flex; gap: 6px; padding-top: 8px; }
-}
 </style>
 </head>
 <body class="bg-mist-50 font-sans text-ink antialiased">
 
-<!-- Header -->
-<header class="bg-gradient-to-br from-forest-950 via-forest-700 to-forest-600 pb-4 text-white shadow-[0_4px_24px_rgba(7,56,42,.25)]">
-  <div class="mx-auto max-w-6xl px-5 pt-7">
-    <div class="flex flex-wrap items-start justify-between gap-5">
-      <div class="flex items-start gap-3.5">
-        <div class="grid h-13 w-13 shrink-0 place-items-center rounded-2xl border border-white/30 bg-white/15 text-xl font-extrabold tracking-tight" aria-hidden="true">IOE</div>
-        <div>
-          <h1 class="text-2xl leading-tight font-extrabold tracking-tight sm:text-[1.7rem]">IOE Student <span class="text-gold-400">Toolkit</span></h1>
-          <p class="mt-1 max-w-[46ch] text-sm text-white/85">BCT &middot; IOE Pulchowk &middot; offline-first &middot; your data stays on your device</p>
-        </div>
-      </div>
-      <div class="rounded-2xl border border-white/25 bg-white/10 px-4 py-2.5 text-right backdrop-blur-sm sm:text-right" id="todayBox">
-        <span class="block text-[0.7rem] tracking-[0.09em] text-white/75 uppercase">Today</span>
-        <strong id="todayDate" class="text-base font-bold">—</strong>
-        <span id="todayDay" class="block text-sm text-white/90">—</span>
+<header class="bg-gradient-to-br from-forest-950 via-forest-700 to-forest-600 pb-6 text-white shadow-[0_4px_24px_rgba(7,56,42,.25)]">
+  <div class="mx-auto max-w-3xl px-5 pt-8">
+    <div class="flex items-start gap-3.5">
+      <div class="grid h-13 w-13 shrink-0 place-items-center rounded-2xl border border-white/30 bg-white/15 text-xl font-extrabold tracking-tight" aria-hidden="true">IOE</div>
+      <div>
+        <h1 class="text-2xl leading-tight font-extrabold tracking-tight sm:text-[1.7rem]">IOE Student <span class="text-gold-400">Toolkit</span></h1>
+        <p class="mt-1 max-w-[52ch] text-sm text-white/85">Lab file share — upload your lab work, get a password-protected link that expires. No more photographing the lab PC screen.</p>
       </div>
     </div>
-    <nav class="mt-6 flex flex-wrap gap-1.5" aria-label="Sections">
-      <a class="rounded-full px-3.5 py-1.5 text-sm font-semibold text-white/85 transition hover:bg-white/10 hover:text-white" href="#routineSection">Routine</a>
-      <a class="rounded-full px-3.5 py-1.5 text-sm font-semibold text-white/85 transition hover:bg-white/10 hover:text-white" href="#assignmentSection">Assignments</a>
-      <a class="rounded-full px-3.5 py-1.5 text-sm font-semibold text-white/85 transition hover:bg-white/10 hover:text-white" href="#examSection">Exams</a>
-      <a class="rounded-full px-3.5 py-1.5 text-sm font-semibold text-white/85 transition hover:bg-white/10 hover:text-white" href="#subjectSection">Subjects</a>
-      <a class="rounded-full px-3.5 py-1.5 text-sm font-semibold text-white/85 transition hover:bg-white/10 hover:text-white" href="#gpaSection">GPA</a>
-      <a class="rounded-full px-3.5 py-1.5 text-sm font-semibold text-white/85 transition hover:bg-white/10 hover:text-white" href="#dataSection">Your data</a>
-    </nav>
   </div>
 </header>
 
-<main class="mx-auto max-w-6xl px-5 py-6">
-  <!-- Next class -->
-  <section class="flex flex-wrap items-baseline gap-3 rounded-2xl bg-gradient-to-r from-forest-950 to-forest-700 px-5 py-4 text-white shadow-[0_1px_2px_rgba(16,32,24,.05),0_4px_16px_rgba(16,32,24,.06)]" id="nextClassCard" aria-live="polite">
-    <h2 class="text-xs font-bold tracking-[0.1em] text-gold-400 uppercase">Up next</h2>
-    <p id="nextClassText" class="text-base font-semibold">Add classes to your routine to see what's next.</p>
+<main class="mx-auto max-w-3xl px-5 py-6">
+  <section class="card">
+    <h2 class="card-title">Share a lab file</h2>
+    <p class="mt-1 text-sm text-mist-500">Zip your lab folder, then drop the .zip here (or drop a whole folder and it gets zipped in your browser). Max 5 MB. Allowed: pdf, docx, zip, py, c, cpp, png, jpg.</p>
+
+    <!-- Drop zone -->
+    <div id="dropZone" class="mt-4 cursor-pointer rounded-2xl border-2 border-dashed border-mist-200 bg-mist-50 px-4 py-10 text-center transition hover:border-forest-600 hover:bg-forest-50" tabindex="0" role="button" aria-label="Choose files or a folder">
+      <p class="text-base font-bold">Drop files or a folder here</p>
+      <p class="mt-1 text-sm text-mist-500">or click to browse</p>
+      <div class="mt-4 flex flex-wrap justify-center gap-2">
+        <button type="button" id="browseFilesBtn" class="btn primary">Choose files</button>
+        <button type="button" id="browseFolderBtn" class="btn">Choose a folder</button>
+      </div>
+      <input type="file" id="fileInput" multiple hidden>
+      <input type="file" id="folderInput" webkitdirectory hidden>
+    </div>
+
+    <!-- Selected file -->
+    <div id="picked" class="mt-4 hidden rounded-xl border border-mist-200 bg-white px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p id="pickedName" class="font-semibold"></p>
+          <p id="pickedSize" class="text-sm text-mist-500"></p>
+        </div>
+        <button type="button" id="clearPickedBtn" class="btn small">Remove</button>
+      </div>
+      <p id="zipNote" class="mt-1 hidden text-sm text-mist-500"></p>
+    </div>
+
+    <!-- Password + expiry -->
+    <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <label class="field">Download password
+        <input type="password" id="password" placeholder="Set a password for the link" autocomplete="new-password" minlength="4" required>
+      </label>
+      <div class="field">Link expires after
+        <div class="flex items-center rounded-xl border border-mist-200 bg-mist-50 px-3 py-2.5 text-sm font-normal text-ink">1 day — every link expires after 24 hours</div>
+      </div>
+    </div>
+
+    <button type="button" id="uploadBtn" class="btn primary mt-5 w-full py-3 text-base" disabled>Upload &amp; create link</button>
+    <p id="uploadStatus" class="mt-3 hidden text-sm font-semibold"></p>
+    <p id="uploadError" class="mt-3 hidden rounded-xl bg-red-100 px-4 py-3 text-sm font-semibold text-red-700"></p>
+
+    <!-- Result -->
+    <div id="result" class="mt-6 hidden rounded-2xl border border-forest-100 bg-forest-50 p-5">
+      <h3 class="text-base font-bold">Your link is ready</h3>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <input id="linkOut" readonly class="input flex-1 font-mono text-sm" value="">
+        <button type="button" id="copyBtn" class="btn primary">Copy link</button>
+      </div>
+      <div class="mt-4 flex flex-wrap items-start gap-5">
+        <img id="qrImg" alt="QR code for the download link" class="h-36 w-36 rounded-xl border border-mist-200 bg-white p-2">
+        <div class="text-sm">
+          <p><span class="font-semibold">File:</span> <span id="resName"></span></p>
+          <p><span class="font-semibold">Size:</span> <span id="resSize"></span></p>
+          <p><span class="font-semibold">Expires:</span> <span id="resExpiry"></span></p>
+          <p><span class="font-semibold">Malware scan:</span> <span id="resScan" class="badge"></span></p>
+          <p class="mt-2 text-mist-500">Anyone with this link <strong class="text-ink">and the password</strong> can download the file. Scan the QR code with your phone — no need to type the link.</p>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-
-    <!-- Routine -->
-    <section class="card lg:col-span-2" id="routineSection">
-      <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="card-title">Weekly Routine <span class="text-sm font-normal text-mist-500">Sun&ndash;Fri &middot; Nepal week</span></h2>
-        <button class="btn" id="addClassBtn" type="button">+ Add class</button>
-      </div>
-      <p class="text-sm text-mist-500">Your routine starts empty except for one clearly-labelled example. Edit or delete it, then add your real classes.</p>
-      <div class="mt-3 overflow-x-auto">
-        <table class="routine-table" id="routineTable">
-          <thead>
-            <tr><th>Day</th><th>Time</th><th>Subject</th><th>Teacher</th><th>Room</th><th></th></tr>
-          </thead>
-          <tbody id="routineBody"></tbody>
-        </table>
-      </div>
-      <p class="mt-3 text-sm text-mist-500 italic" id="routineEmpty" hidden>No classes yet. Tap “+ Add class” to build your routine.</p>
-
-      <form class="form-panel" id="classForm" hidden>
-        <h3 class="text-base font-bold sm:col-span-2" id="classFormTitle">Add a class</h3>
-        <label class="field">Day
-          <select id="classDay" required>
-            <option value="0">Sunday</option><option value="1">Monday</option>
-            <option value="2">Tuesday</option><option value="3">Wednesday</option>
-            <option value="4">Thursday</option><option value="5">Friday</option>
-          </select>
-        </label>
-        <label class="field">Start time <input type="time" id="classStart" required></label>
-        <label class="field">End time <input type="time" id="classEnd" required></label>
-        <label class="field">Subject <input type="text" id="classSubject" placeholder="e.g. Communication English" required></label>
-        <label class="field">Teacher <input type="text" id="classTeacher" placeholder="Optional"></label>
-        <label class="field">Room <input type="text" id="classRoom" placeholder="Optional"></label>
-        <div class="flex flex-wrap gap-2 sm:col-span-2">
-          <button class="btn primary" type="submit">Save class</button>
-          <button class="btn" type="button" id="classCancelBtn">Cancel</button>
-        </div>
-      </form>
-    </section>
-
-    <!-- Assignments -->
-    <section class="card lg:col-span-2" id="assignmentSection">
-      <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="card-title">Assignments</h2>
-        <button class="btn" id="addAssignmentBtn" type="button">+ Add assignment</button>
-      </div>
-      <div class="mt-2 flex flex-wrap items-center gap-4 text-sm text-mist-500">
-        <label>Sort
-          <select id="assignmentSort" class="ml-1 rounded-lg border border-mist-200 bg-white px-2 py-1 text-sm text-ink outline-none focus:border-forest-600">
-            <option value="due">By due date</option>
-            <option value="subject">By subject</option>
-          </select>
-        </label>
-        <label class="flex items-center gap-1.5"><input type="checkbox" id="hideDone" class="accent-forest-700"> Hide done</label>
-      </div>
-      <ul class="list" id="assignmentList"></ul>
-      <p class="mt-3 text-sm text-mist-500 italic" id="assignmentEmpty" hidden>No assignments yet.</p>
-
-      <form class="form-panel" id="assignmentForm" hidden>
-        <h3 class="text-base font-bold sm:col-span-2" id="assignmentFormTitle">Add an assignment</h3>
-        <label class="field">Subject
-          <select id="assignmentSubject" required></select>
-        </label>
-        <label class="field">Title <input type="text" id="assignmentTitle" placeholder="e.g. Assignment I — Technical Communication" required></label>
-        <label class="field">Due date <input type="date" id="assignmentDue" required></label>
-        <label class="field">Status
-          <select id="assignmentStatus">
-            <option value="todo">To do</option>
-            <option value="doing">Doing</option>
-            <option value="done">Done</option>
-          </select>
-        </label>
-        <div class="flex flex-wrap gap-2 sm:col-span-2">
-          <button class="btn primary" type="submit">Save assignment</button>
-          <button class="btn" type="button" id="assignmentCancelBtn">Cancel</button>
-        </div>
-      </form>
-    </section>
-
-    <!-- Exams -->
-    <section class="card" id="examSection">
-      <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="card-title">Exam Countdown</h2>
-        <button class="btn" id="addExamBtn" type="button">+ Add exam</button>
-      </div>
-      <ul class="list" id="examList"></ul>
-      <p class="mt-3 text-sm text-mist-500 italic" id="examEmpty" hidden>No exams added yet. Add one to start the countdown.</p>
-      <form class="form-panel" id="examForm" hidden>
-        <h3 class="text-base font-bold sm:col-span-2">Add an exam</h3>
-        <label class="field">Exam name <input type="text" id="examName" placeholder="e.g. Mid-term — Communication English" required></label>
-        <label class="field">Date <input type="date" id="examDate" required></label>
-        <div class="flex flex-wrap gap-2 sm:col-span-2">
-          <button class="btn primary" type="submit">Save exam</button>
-          <button class="btn" type="button" id="examCancelBtn">Cancel</button>
-        </div>
-      </form>
-    </section>
-
-    <!-- Subjects -->
-    <section class="card" id="subjectSection">
-      <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="card-title">Subjects this semester</h2>
-      </div>
-      <ul class="list chips" id="subjectList"></ul>
-      <form class="mt-3 flex gap-2" id="subjectForm">
-        <label class="sr-only" for="subjectName">Add a subject</label>
-        <input type="text" id="subjectName" class="input flex-1" placeholder="Add a subject…" required>
-        <button class="btn primary" type="submit">Add</button>
-      </form>
-      <p class="mt-3 text-sm text-mist-500">Only “Communication English” is pre-filled — it is the one subject verified for this semester. Add the rest yourself.</p>
-    </section>
-
-    <!-- GPA calculator -->
-    <section class="card" id="gpaSection">
-      <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="card-title">GPA Calculator</h2>
-        <button class="btn" id="gpaResetBtn" type="button">Clear</button>
-      </div>
-      <p class="text-sm text-mist-500">IOE-style 4.0 scale: A = 4.0, A&minus; = 3.7, B+ = 3.3, B = 3.0, B&minus; = 2.7, C+ = 2.3, C = 2.0, C&minus; = 1.7, D = 1.0, F = 0. Enter marks (0&ndash;100) or pick a grade per subject.</p>
-      <div id="gpaRows" class="mt-3 flex flex-col gap-2"></div>
-      <button class="btn mt-3" id="gpaAddRowBtn" type="button">+ Add subject row</button>
-      <div class="mt-4 rounded-xl bg-gradient-to-r from-forest-100 to-gold-100 px-4 py-3.5 text-lg font-bold" id="gpaResult" aria-live="polite">Add marks to see your GPA.</div>
-    </section>
-
-    <!-- Data -->
-    <section class="card" id="dataSection">
-      <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
-        <h2 class="card-title">Your data</h2>
-      </div>
-      <p class="text-sm text-mist-500">Everything is stored in this browser only (localStorage). Nothing is sent anywhere. Export a backup before clearing your browser data.</p>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <button class="btn" id="exportBtn" type="button">Export backup (.json)</button>
-        <label class="btn">Import backup
-          <input type="file" id="importFile" accept="application/json" hidden>
-        </label>
-        <button class="btn danger" id="wipeBtn" type="button">Erase all data</button>
-      </div>
-      <p class="mt-3 text-sm text-mist-500" id="dataStatus" aria-live="polite"></p>
-    </section>
-  </div>
+  <section class="card mt-5">
+    <h2 class="card-title">How it works</h2>
+    <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-mist-500">
+      <li>Your files are checked (type, size, malware scan) and then encrypted on the server with AES-256-GCM. Your password is never stored — it unlocks the file at download.</li>
+      <li>The link is a random 32-character code, so it can't be guessed. After 5 wrong password tries the link locks.</li>
+      <li>Expired links are deleted automatically. The server briefly sees your file in plain text while scanning and encrypting it — that is the honest trade-off of server-side scanning.</li>
+    </ol>
+  </section>
 </main>
 
-<footer class="mx-auto max-w-6xl px-5 pt-2 pb-9 text-center text-sm text-mist-500">
+<footer class="mx-auto max-w-3xl px-5 pt-2 pb-9 text-center text-sm text-mist-500">
   <p><strong class="text-forest-700">IOE Student Toolkit</strong> &middot; free &amp; open source (MIT) &middot; Built for BCT students at IOE Pulchowk. Not affiliated with IOE or Tribhuvan University.</p>
 </footer>
 
-<script src="app.js"></script>
+<script>
+const MAX_BYTES = 5 * 1024 * 1024;
+const ALLOWED = new Set(["pdf", "docx", "zip", "py", "c", "cpp", "png", "jpg"]);
+// API base: set window.__API_BASE__ before this script to point at the
+// backend (e.g. the Render URL). Defaults to same-origin, which is how
+// the Vercel rewrites serve it in production.
+const API_BASE = (window.__API_BASE__ || "").replace(/\/$/, "");
+const $ = (id) => document.getElementById(id);
+let picked = null; // {name, blob, size}
+
+function fmt(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / 1024 / 1024).toFixed(1) + " MB";
+}
+
+function showError(msg) {
+  const el = $("uploadError");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+}
+function clearError() { $("uploadError").classList.add("hidden"); }
+
+function setPicked(name, blob, zipNote) {
+  if (blob.size > MAX_BYTES) {
+    showError(`"${name}" is ${fmt(blob.size)} — over the 5 MB limit.`);
+    return;
+  }
+  picked = { name, blob, size: blob.size };
+  $("pickedName").textContent = name;
+  $("pickedSize").textContent = fmt(blob.size);
+  $("zipNote").textContent = zipNote || "";
+  $("zipNote").classList.toggle("hidden", !zipNote);
+  $("picked").classList.remove("hidden");
+  $("uploadBtn").disabled = false;
+  clearError();
+}
+
+function checkFiles(files) {
+  const list = [...files];
+  if (!list.length) return;
+  const bad = list.find(f => {
+    const ext = (f.name.split(".").pop() || "").toLowerCase();
+    return !ALLOWED.has(ext);
+  });
+  if (bad) { showError(`"${bad.name}" is not an allowed type. Allowed: pdf, docx, zip, py, c, cpp, png, jpg.`); return; }
+  if (list.length === 1) {
+    setPicked(list[0].name, list[0]);
+    return;
+  }
+  // Multiple files: zip them in the browser.
+  zipFiles(list, list[0].name.replace(/\.[^.]+$/, "") + "-files.zip");
+}
+
+async function zipFiles(files, zipName) {
+  $("uploadStatus").textContent = "Zipping " + files.length + " files in your browser…";
+  $("uploadStatus").classList.remove("hidden");
+  try {
+    const zip = new JSZip();
+    for (const f of files) zip.file(f.webkitRelativePath || f.name, f);
+    const blob = await zip.generateAsync({ type: "blob" });
+    $("uploadStatus").classList.add("hidden");
+    setPicked(zipName, blob, `Zipped ${files.length} files in your browser.`);
+  } catch (e) {
+    $("uploadStatus").classList.add("hidden");
+    showError("Could not zip the files: " + e.message);
+  }
+}
+
+async function pickFolder(files) {
+  const list = [...files].filter(f => f.size > 0);
+  if (!list.length) { showError("That folder is empty."); return; }
+  const bad = list.find(f => !ALLOWED.has((f.name.split(".").pop() || "").toLowerCase()));
+  if (bad) { showError(`"${bad.name}" is not an allowed type. Allowed: pdf, docx, zip, py, c, cpp, png, jpg.`); return; }
+  const folderName = (list[0].webkitRelativePath || "folder").split("/")[0];
+  await zipFiles(list, folderName + ".zip");
+}
+
+$("dropZone").addEventListener("click", (e) => {
+  if (e.target.closest("button")) return;
+  $("fileInput").click();
+});
+$("dropZone").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("fileInput").click(); }
+});
+$("browseFilesBtn").addEventListener("click", () => $("fileInput").click());
+$("browseFolderBtn").addEventListener("click", () => $("folderInput").click());
+$("fileInput").addEventListener("change", (e) => checkFiles(e.target.files));
+$("folderInput").addEventListener("change", (e) => pickFolder(e.target.files));
+$("clearPickedBtn").addEventListener("click", () => {
+  picked = null;
+  $("picked").classList.add("hidden");
+  $("uploadBtn").disabled = true;
+  $("fileInput").value = ""; $("folderInput").value = "";
+});
+
+["dragover", "dragenter"].forEach(ev => $("dropZone").addEventListener(ev, (e) => {
+  e.preventDefault();
+  $("dropZone").classList.add("border-forest-600", "bg-forest-50");
+}));
+["dragleave", "drop"].forEach(ev => $("dropZone").addEventListener(ev, (e) => {
+  e.preventDefault();
+  $("dropZone").classList.remove("border-forest-600", "bg-forest-50");
+}));
+$("dropZone").addEventListener("drop", (e) => {
+  const items = [...(e.dataTransfer.items || [])];
+  const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (entries.length && entries.some(en => en.isDirectory)) {
+    // A folder was dropped: collect its files recursively.
+    collectEntries(entries).then(files => files.length ? pickFolder(files) : showError("That folder is empty."));
+  } else {
+    checkFiles(e.dataTransfer.files);
+  }
+});
+
+async function collectEntries(entries) {
+  const files = [];
+  async function walk(entry, path) {
+    if (entry.isFile) {
+      const f = await new Promise((res, rej) => entry.file(res, rej));
+      Object.defineProperty(f, "webkitRelativePath", { value: path + f.name });
+      files.push(f);
+    } else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const children = await new Promise((res, rej) => reader.readEntries(res, rej));
+      for (const c of children) await walk(c, path + entry.name + "/");
+    }
+  }
+  for (const en of entries) await walk(en, "");
+  return files;
+}
+
+$("uploadBtn").addEventListener("click", async () => {
+  clearError();
+  const pw = $("password").value;
+  if (!picked) { showError("Choose a file or folder first."); return; }
+  if (!pw || pw.length < 4) { showError("Set a password of at least 4 characters."); return; }
+  const btn = $("uploadBtn");
+  btn.disabled = true;
+  $("uploadStatus").textContent = "Uploading and encrypting…";
+  $("uploadStatus").classList.remove("hidden");
+  try {
+    const fd = new FormData();
+    fd.append("file", picked.blob, picked.name);
+    fd.append("password", pw);
+    const res = await fetch(API_BASE + "/api/upload", { method: "POST", body: fd });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || ("Upload failed (" + res.status + ")"));
+    const url = data.url.startsWith("http") ? data.url : window.location.origin + "/f/" + data.id;
+    $("linkOut").value = url;
+    $("qrImg").src = API_BASE + "/api/qr/" + data.id;
+    $("resName").textContent = data.filename;
+    $("resSize").textContent = fmt(data.size);
+    $("resExpiry").textContent = new Date(data.expires_at).toLocaleString();
+    const scan = $("resScan");
+    scan.textContent = data.scan_status === "clean" ? "Clean" : data.scan_status === "unavailable" ? "Scan unavailable" : data.scan_status;
+    scan.className = "badge" + (data.scan_status === "clean" ? "" : " warn");
+    $("result").classList.remove("hidden");
+    $("uploadStatus").textContent = "Done — share the link and the password (separately) with whoever needs the file.";
+    $("result").scrollIntoView({ behavior: "smooth" });
+  } catch (e) {
+    showError(e.message);
+    $("uploadStatus").classList.add("hidden");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("copyBtn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("linkOut").value);
+    $("copyBtn").textContent = "Copied!";
+    setTimeout(() => { $("copyBtn").textContent = "Copy link"; }, 2000);
+  } catch {
+    $("linkOut").select();
+    document.execCommand("copy");
+  }
+});
+</script>
 </body>
 </html>

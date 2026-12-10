@@ -1,6 +1,10 @@
-# This project has no build output or dependencies, so there is
-# nothing project-specific to ignore — only OS/editor junk.
-node_modules/
+# Python / backend
+backend/.venv/
+backend/__pycache__/
+backend/.env
+backend/share.db
+backend/blobs/
+# OS/editor junk
 .DS_Store
 Thumbs.db
 desktop.ini

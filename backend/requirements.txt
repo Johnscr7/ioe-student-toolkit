@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+cryptography
+argon2-cffi
+python-multipart
+qrcode[pil]
+supabase

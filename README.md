@@ -1,79 +1,116 @@
-# IOE Student Toolkit
+# IOE Student Toolkit — Secure Lab File Share
 
-A free, open-source, **offline-first** web app for BCT (Computer Engineering) students at IOE Pulchowk, Nepal.
+A free, open-source tool for BCT (Computer Engineering) students at IOE Pulchowk, Nepal.
 
-No account. No server. No tracking. Open `index.html` and it works — your data never leaves your device.
+**The problem:** after a lab, students have one week to submit the lab assignment. The lab computers don't have their social media apps logged in, so getting files off the lab PC means photographing the screen — tedious and boring.
 
-## The problem it solves
+**The fix:** upload the lab files (or a whole folder) here, set a password, and get a short link + QR code. Open the link on your phone, scan the QR, enter the password, download the file. The link expires automatically after 1 day.
 
-IOE students juggle a Sunday–Friday routine, assignment deadlines across subjects, exam dates, and GPA math — usually across scattered screenshots, group-chat messages, and memory. Miss one deadline and it costs marks.
+## How it works
 
-This toolkit puts it all in one place that works even with no internet:
+1. **Drop a zipped lab folder** (max 5 MB). Zip the folder on the lab PC first, or drop a whole folder here and it gets zipped in your browser before upload.
+2. **Set a password.** Every link expires after 24 hours — no expiry choice.
+3. **Get a link** like `https://your-host/f/9f2c…a41b` plus a QR code. Share the link and the password **separately**.
+4. Anyone with the link + password can download. After **5 wrong password tries** the link locks. Expired links are deleted automatically.
 
-- **Weekly routine** — Sunday–Friday grid (the Nepal teaching week). Add, edit, and delete classes with subject, teacher, time, and room.
-- **Assignment tracker** — subject, title, due date, and status (to do / doing / done). Shows days-left countdowns, highlights overdue work, sorts by due date.
-- **Exam countdown** — add exams with dates and see days remaining at a glance.
-- **Subjects** — an editable list for the semester.
-- **GPA calculator** — enter marks and credit hours, get your GPA on the IOE-style 4.0 scale.
-- **"Up next" hint** — looks at your routine and the current time to show your next class.
-- **Backup** — export everything as JSON, import it on another device.
+## Security
 
-## How to use
+- **Link ID:** 32 random hex characters (`secrets.token_hex(16)`, 128 bits) — not guessable.
+- **Encryption:** AES-256-GCM. The key is derived from your password with **Argon2id** (time_cost=3, memory_cost=64 MiB, parallelism=2) + a random 16-byte salt, with a random 12-byte nonce. **The password and the key are never stored.** A wrong password makes GCM decryption fail.
+- **Integrity:** a SHA-256 of the original file is stored and checked on download.
+- **Upload validation:** extension allowlist (`pdf, docx, zip, py, c, cpp, png, jpg`), real content (magic-byte) check, and a ClamAV scan when a daemon is reachable. Zip bombs are rejected (uncompressed cap 50 MB, max 500 entries) and path traversal (`../`) in zip entries is stripped/rejected.
+- **Downloads:** served with `Content-Disposition: attachment` — files are never executed or rendered in the browser.
+- **Rate limits:** 10 uploads/hour per IP; 5 failed password attempts locks a link.
 
-**Option 1 — open the file (works offline):**
+### Honest notes — read this
 
-```text
-Download this folder, then double-click index.html.
+- **The server sees your file in plain text briefly.** Scanning and encryption happen on the server *after* upload (encrypt-after-scan), because the server can't scan a file it can't read. If the browser encrypted first, malware scanning would be impossible. For a college tool this is the practical choice — but don't upload anything you wouldn't trust the server operator with.
+- **Passwords travel in requests.** Use HTTPS in production so the password and the file can't be sniffed on the network.
+- **ClamAV is optional — and unavailable on the free host.** If no `clamd` daemon is reachable on `CLAMD_HOST:CLAMD_PORT` (default `127.0.0.1:3310`), uploads still work and the metadata records `scan_status="unavailable"`. Render's free tier runs no ClamAV daemon, so in production every upload is recorded as `unavailable` unless a scanner is added later.
+
+## Architecture (free tier, $0)
+
+| Piece | Host | Notes |
+|---|---|---|
+| Frontend (`index.html`) | Vercel (free) | Static page, Tailwind via CDN. `/api/*` and `/f/*` are rewritten to the backend (see `vercel.json`). |
+| Backend (FastAPI) | Render (free web service) | Stateless — no local disk or SQLite. See `backend/render.yaml`. Sleeps after 15 min idle; first request after a quiet spell takes ~30–60 s to wake. |
+| Metadata + encrypted blobs | Supabase (free) | Postgres table `public.shares` + private Storage bucket `blobs`. Schema in `backend/supabase_schema.sql`. 1 GB storage — about 200 max-size (5 MB) files at once, with 1-day expiry and auto-cleanup. Free projects pause after 7 days of inactivity and can be resumed from the dashboard. |
+
+## Run it locally
+
+```bash
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env   # fill in your Supabase credentials — never commit .env
+.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-**Option 2 — GitHub Pages (free hosting):**
+Required environment variables (see `backend/.env.example`):
 
-1. Fork or clone this repo.
-2. In the repo settings, enable GitHub Pages from the `main` branch.
-3. Open the published URL — the built CSS (`tailwind.css`) is committed, so there's no build step to deploy.
+| Variable | Purpose |
+|---|---|
+| `SUPABASE_URL` | Your Supabase project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service-role key — server-side only, bypasses RLS. **Never expose it in the frontend or commit it.** |
+| `SUPABASE_BUCKET` | Storage bucket name (default `blobs`) |
+| `PUBLIC_BASE_URL` | Public address used in links and QR codes, e.g. `https://ioekit.example.com` |
+| `CORS_ORIGINS` | Allowed frontend origins. **Unset = same-origin only (no CORS).** Set it ONLY if the frontend is ever hosted on a different origin than the API — the Vercel rewrites proxy `/api/*` and `/f/*` to the backend, so browser calls are same-origin and no CORS is needed. |
+| `TRUSTED_HOSTS` | Proxy hosts trusted for `X-Forwarded-For` (default `"*"`). The per-IP rate limits key on the first forwarded hop; behind Render's proxy that is the real client. Set it to the proxy hosts when they are known. |
+| `CLEANUP_SECRET` | Secret required as the `X-Cleanup-Secret` header on `POST /api/cleanup`. **Unset = the endpoint refuses every request (fail closed).** Render generates one via `backend/render.yaml`. |
 
-**Then:**
+## Deploy
 
-1. Go to **Weekly Routine**, delete the example row, and add your real classes.
-2. Go to **Subjects** and add your subjects for the semester.
-3. Add your assignments and exams as they are announced.
-4. Use **Export backup** before clearing browser data or switching devices.
+1. **Supabase:** create a free project, a private Storage bucket (`blobs`), and run `backend/supabase_schema.sql` in the SQL Editor. Grant the service role access: `GRANT ALL ON public.shares TO service_role;` (the schema file also creates the `increment_failed_attempts` RPC used for the atomic lockout counter — run the whole file).
+2. **Render:** connect the GitHub repo and deploy from `backend/render.yaml` (free plan), setting the env vars above in the dashboard (`CLEANUP_SECRET` is generated by Render).
+3. **Vercel:** deploy the repo root, set the real Render backend URL in `vercel.json` rewrites first.
 
-## What comes pre-filled (and what doesn't)
+## API
 
-Only facts that were verified are pre-filled:
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/upload` | POST | Multipart `file` + `password`. Returns the link, id, filename, size, SHA-256, scan status, expiry (24 h). |
+| `/api/info/<id>` | GET | Filename, size, expiry, scan status. No sensitive data. |
+| `/api/download/<id>` | POST | JSON `{"password": "..."}`. Returns the file as an attachment. Wrong password → 403 and counts toward the 5-attempt lockout. |
+| `/api/qr/<id>` | GET | PNG QR code of the full download URL. |
+| `/api/cleanup` | POST | Deletes expired shares (blob + row). Requires header `X-Cleanup-Secret: <CLEANUP_SECRET>`. Returns `{"deleted": n}`. |
+| `/f/<id>` | GET | Password page for a share link. |
 
-- **Assignment:** Communication English — Assignment I (Technical Communication, Unit I), due **2026-12-13**.
-- **Subject:** Communication English.
-- **Routine:** one row, clearly labelled **EXAMPLE**, so you can see the format.
+## Cleanup of expired files
 
-Everything else — your routine, other subjects, exam dates, teacher names — is **yours to fill in**. Nothing about your timetable was guessed. If a date in the app looks wrong, it is a placeholder: correct it.
+Expired blobs + database rows are deleted on server startup. To run cleanup on demand:
+
+```bash
+python app.py cleanup        # from backend/ — CLI, no secret needed
+# or: curl -X POST http://localhost:8000/api/cleanup -H "X-Cleanup-Secret: $CLEANUP_SECRET"
+```
+
+On Render, add a free cron job hitting `POST /api/cleanup` hourly with the `X-Cleanup-Secret` header set to the generated value — the backend keeps no local scheduler.
+
+## Security hardening (post-audit)
+
+The code passed a Cloudflare security-audit skill review (see `~/security-audit-skill/ioe-student-toolkit/run-1/`); these controls come from it:
+
+- Uploads are rejected on an oversized `Content-Length` before reading, then streamed in 64 KB chunks with a hard 5 MB abort — no unbounded body is ever buffered.
+- Download bodies are read via `request.stream()` with a 4 KB cap; the link id is validated (`^[0-9a-f]{32}$`) before the body is read.
+- Failed download attempts increment atomically via the `increment_failed_attempts` Postgres RPC, so concurrent guesses can't bypass the 5-attempt lock; downloads are also rate-limited to 20/hour per IP.
+- `ProxyHeadersMiddleware` (`TRUSTED_HOSTS`) plus `uvicorn --proxy-headers` make per-IP limits work behind Render's proxy.
+- CORS is same-origin only unless `CORS_ORIGINS` is set; CDN scripts are pinned (`@tailwindcss/browser@4.3.5`, JSZip 3.10.1) with sha384 SRI hashes; every response carries a Content-Security-Policy, and inline scripts use a per-response nonce.
+- Zip entries are checked after normalizing `\` to `/`, and symlink / drive-letter / absolute paths are rejected. Filenames in `Content-Disposition` are sanitized plus RFC 5987-encoded.
+- The old `StaticFiles` mount that served the whole repo root is removed; only `/` (the frontend) and the API routes exist.
 
 ## Tech
 
-- Plain HTML and JavaScript, styled with **Tailwind CSS v4 via CDN** (`cdn.jsdelivr.net/npm/@tailwindcss/browser@4`) — the theme and component styles live in a `<style type="text/tailwindcss">` block in `index.html`, so there is no build step to deploy. Note: the styling needs internet on first load; your data (localStorage) still works offline.
-- The local build files (`src/input.css`, `tailwind.css`, `package.json`) are kept as a backup — `npm run build:css` rebuilds the same design into `tailwind.css` if you ever want to go back to fully offline styling.
-- Data is stored in `localStorage` under the key `ioe-toolkit-v1`.
-- Works from `file://` and any static host.
-- Mobile-friendly, single-page app.
+- Backend: Python + FastAPI, `cryptography` (AES-256-GCM), `argon2-cffi`, `qrcode`, `supabase-py`.
+- Frontend: single `index.html`, Tailwind CSS v4 via CDN, JSZip (browser-side folder zipping). Nothing is stored in the browser — uploads go to the server above, and only the encrypted blob is kept there.
 
-## Roadmap
+## Roadmap / possible extras
 
-- [ ] Bikram Sambat (BS) date display alongside AD
-- [ ] Routine templates per semester (BCT 2082 batch, etc.)
-- [ ] Import routine from a CSV
-- [ ] Optional reminders via browser notifications
-- [ ] Nepali language toggle
+- One-time download mode (link dies after the first successful download).
+- Teacher view: one link that collects submissions from a whole class.
+- Optional CAPTCHA / stricter per-IP upload limits.
+- A real ClamAV scanner (needs a host that can run a daemon).
 
 Ideas and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Contributing
-
-Short version: fork, make a small focused change, open a pull request, describe what problem it solves. Please don't add CDNs or tracking — the app must stay offline-first. Full guide in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Privacy
-
-There is no server, no analytics, and no account. Your routine, assignments, and exams are stored only in your own browser's localStorage. Exporting a backup downloads a JSON file to your device — nothing is uploaded anywhere.
 
 ## License
 
