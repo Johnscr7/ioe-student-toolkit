@@ -9,7 +9,7 @@ See README.md for setup and the free-tier limits.
 
 Security model (read README.md for the honest notes):
 - Server validates the upload (extension allowlist, real MIME check,
-  ClamAV scan when a daemon is reachable), THEN encrypts with
+  known-malware hash check), THEN encrypts with
   AES-256-GCM. The server therefore sees plaintext briefly.
 - The AES key is derived from the user's password with Argon2id +
   a random salt. Neither the password nor the key is ever stored.
@@ -39,8 +39,8 @@ import json
 import os
 import re
 import secrets
-import socket
 import sys
+import urllib.request
 import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -92,8 +92,6 @@ ALLOWED_EXTENSIONS = {
     "sql", "md", "txt", "xml", "yaml", "yml", "csv",
     "png", "jpg",
 }
-CLAMD_HOST = os.environ.get("CLAMD_HOST", "127.0.0.1")
-CLAMD_PORT = int(os.environ.get("CLAMD_PORT", "3310"))
 
 from contextlib import asynccontextmanager
 
@@ -412,27 +410,62 @@ def check_zip_safety(data: bytes):
             raise HTTPException(400, "Zip uncompressed size exceeds 50 MB (zip bomb protection).")
 
 
-def scan_clamav(data: bytes) -> str:
-    """Scan with a clamd daemon if reachable. Returns clean/infected/unavailable."""
-    try:
-        with socket.create_connection((CLAMD_HOST, CLAMD_PORT), timeout=5) as sock:
-            sock.sendall(b"zINSTREAM\x00")
-            chunk_size = 8192
-            for i in range(0, len(data), chunk_size):
-                chunk = data[i:i + chunk_size]
-                sock.sendall(len(chunk).to_bytes(4, "big") + chunk)
-            sock.sendall((0).to_bytes(4, "big"))
-            reply = b""
-            while not reply.endswith(b"\x00"):
-                part = sock.recv(4096)
-                if not part:
-                    break
-                reply += part
-    except OSError:
-        return "unavailable"
-    text = reply.decode(errors="ignore")
-    if "FOUND" in text:
+EICAR_TEST_STRING = b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
+
+_DOH_RESOLVERS = (
+    "https://dns.google/resolve",
+    "https://cloudflare-dns.com/dns-query",
+)
+
+
+def _cymru_lookup(hash_hex: str) -> bool | None:
+    """Check one file hash against Team Cymru's Malware Hash Registry.
+
+    Only the hash is sent, never the file itself. The registry is
+    queried over DNS-over-HTTPS (plain DNS is unreliable behind
+    proxies). Returns True if the hash is a known malware sample,
+    False if it is not listed, None if the lookup itself failed."""
+    name = f"{hash_hex}.malware.hash.cymru.com"
+    for base in _DOH_RESOLVERS:
+        try:
+            req = urllib.request.Request(
+                f"{base}?name={name}&type=A",
+                headers={"Accept": "application/dns-json"},
+            )
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                payload = json.loads(resp.read())
+        except Exception:
+            continue  # try the next resolver
+        if payload.get("Status") == 0:  # NOERROR
+            return any(
+                a.get("data") == "127.0.0.2" for a in payload.get("Answer", [])
+            )
+        if payload.get("Status") == 3:  # NXDOMAIN — hash not listed
+            return False
+        return None
+    return None
+
+
+def scan_malware(data: bytes) -> str:
+    """Known-malware check. Returns clean/infected/unavailable.
+
+    Fast path: the EICAR test string. Then MD5 + SHA-1 of the file
+    are looked up in Team Cymru's Malware Hash Registry (free, no
+    API key, no file upload — only hashes leave the server). A hit
+    means a known malware sample; no hit means no known match, which
+    is not a guarantee against new or unknown malware."""
+    if not data:
+        return "clean"  # empty file, nothing to run; also avoids a
+        # false hit (Cymru lists the empty-file MD5 as a known sample)
+    if EICAR_TEST_STRING in data:
         return "infected"
+    for algo in ("md5", "sha1"):
+        digest = hashlib.new(algo, data).hexdigest()
+        hit = _cymru_lookup(digest)
+        if hit is True:
+            return "infected"
+        if hit is None:
+            return "unavailable"
     return "clean"
 
 
@@ -537,7 +570,7 @@ async def upload(
     if ext in ("zip", "docx"):
         check_zip_safety(data)
 
-    scan_status = scan_clamav(data)
+    scan_status = scan_malware(data)
     if scan_status == "infected":
         raise HTTPException(400, "File failed the malware scan.")
 

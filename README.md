@@ -29,7 +29,7 @@ A free, open-source tool for college students.
 - **Link ID:** 32 random hex characters (`secrets.token_hex(16)`, 128 bits) — not guessable.
 - **Encryption:** AES-256-GCM. The key is derived from your password with **Argon2id** (time_cost=3, memory_cost=64 MiB, parallelism=2) + a random 16-byte salt, with a random 12-byte nonce. **The password and the key are never stored.** A wrong password makes GCM decryption fail.
 - **Integrity:** a SHA-256 of the original file is stored and checked on download.
-- **Upload validation:** extension allowlist (`pdf, docx, zip, png, jpg` + programming files: `py, c, cpp, h, hpp, html, css, js, ts, jsx, tsx, json, ipynb, java, go, rs, php, rb, sh, sql, md, txt, xml, yaml, yml, csv`), real content (magic-byte) check, and a ClamAV scan when a daemon is reachable. Zip bombs are rejected (uncompressed cap 50 MB, max 500 entries) and path traversal (`../`) in zip entries is stripped/rejected.
+- **Upload validation:** extension allowlist (`pdf, docx, zip, png, jpg` + programming files: `py, c, cpp, h, hpp, html, css, js, ts, jsx, tsx, json, ipynb, java, go, rs, php, rb, sh, sql, md, txt, xml, yaml, yml, csv`), real content (magic-byte) check, and a known-malware hash check (Team Cymru Malware Hash Registry, free, no API key). Zip bombs are rejected (uncompressed cap 50 MB, max 500 entries) and path traversal (`../`) in zip entries is stripped/rejected.
 - **Downloads:** served with `Content-Disposition: attachment` — files are never executed or rendered in the browser.
 - **Rate limits:** 10 uploads/hour per IP; 5 failed password attempts locks a link.
 
@@ -37,7 +37,7 @@ A free, open-source tool for college students.
 
 - **The server sees your file in plain text briefly.** Scanning and encryption happen on the server *after* upload (encrypt-after-scan), because the server can't scan a file it can't read. If the browser encrypted first, malware scanning would be impossible. For a college tool this is the practical choice — but don't upload anything you wouldn't trust the server operator with.
 - **Passwords travel in requests.** Use HTTPS in production so the password and the file can't be sniffed on the network.
-- **ClamAV is optional — and unavailable on the free host.** If no `clamd` daemon is reachable on `CLAMD_HOST:CLAMD_PORT` (default `127.0.0.1:3310`), uploads still work and the metadata records `scan_status="unavailable"`. Render's free tier runs no ClamAV daemon, so in production every upload is recorded as `unavailable` unless a scanner is added later.
+- **Malware scan is a known-malware hash check, not a full antivirus engine.** Each upload's MD5 and SHA-1 are looked up in Team Cymru's Malware Hash Registry over DNS-over-HTTPS (Google, falling back to Cloudflare). Only the hashes leave the server — the file itself is never sent to any third party. A hash match means a known malware sample and the upload is rejected. No match means "Clean". This catches known malware, not new or unknown malware; a full engine scan would need a paid API or a host that can run a ClamAV daemon. If the lookup itself fails (network error), the upload still works and records `scan_status="unavailable"`.
 
 ## Architecture (free tier, $0)
 
@@ -119,7 +119,7 @@ The code passed a Cloudflare security-audit skill review (see `~/security-audit-
 - One-time download mode (link dies after the first successful download).
 - Teacher view: one link that collects submissions from a whole class.
 - Optional CAPTCHA / stricter per-IP upload limits.
-- A real ClamAV scanner (needs a host that can run a daemon).
+- A full antivirus engine scan (the hash check catches known malware samples only).
 
 Ideas and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
