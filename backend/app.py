@@ -1,4 +1,4 @@
-"""IOE Student Toolkit v2 — secure file share for lab submissions.
+"""LabDrop — secure file share for lab submissions.
 
 One feature only: upload a file/folder, get a password-protected,
 expiring download link (+ QR code).
@@ -222,7 +222,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="IOE Student Toolkit — Secure File Share", lifespan=lifespan)
+app = FastAPI(title="LabDrop — Secure File Share", lifespan=lifespan)
 
 # CORS: same-origin only by default. The Vercel rewrites proxy /api/*
 # and /f/* to this backend, so browser calls are same-origin and no
@@ -658,12 +658,12 @@ async def download_page(link_id: str, request: Request):
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Download — IOE Student Toolkit</title>
+<title>Download — LabDrop</title>
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script></head>
 <body class="min-h-screen bg-[#f4f6f3] font-sans text-[#14201b] antialiased">
 <main class="mx-auto max-w-md px-5 py-16">
 <div class="rounded-2xl border border-[#d8dfda] bg-white p-6 shadow">
-<h1 class="text-xl font-extrabold">IOE Student <span class="text-[#e8a33d]">Toolkit</span></h1>
+<h1 class="text-xl font-extrabold">LabDrop</h1>
 <p id="meta" class="mt-1 text-sm text-[#64706a]">Loading file info…</p>
 <form id="dlForm" class="mt-5 flex flex-col gap-3">
 <label class="flex flex-col gap-1.5 text-sm font-semibold">Password

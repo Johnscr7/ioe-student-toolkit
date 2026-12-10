@@ -1,6 +1,6 @@
-# IOE Student Toolkit — Secure Lab File Share
+# LabDrop — Secure Lab File Share for College Students
 
-A free, open-source tool for BCT (Computer Engineering) students at IOE Pulchowk, Nepal.
+A free, open-source tool for college students.
 
 **The problem:** after a lab, students have one week to submit the lab assignment. The lab computers don't have their social media apps logged in, so getting files off the lab PC means photographing the screen — tedious and boring.
 
@@ -53,7 +53,7 @@ Required environment variables (see `backend/.env.example`):
 | `SUPABASE_URL` | Your Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service-role key — server-side only, bypasses RLS. **Never expose it in the frontend or commit it.** |
 | `SUPABASE_BUCKET` | Storage bucket name (default `blobs`) |
-| `PUBLIC_BASE_URL` | Public address used in links and QR codes, e.g. `https://ioekit.example.com` |
+| `PUBLIC_BASE_URL` | Public address used in links and QR codes, e.g. `https://labdrop.example.com` |
 | `CORS_ORIGINS` | Allowed frontend origins. **Unset = same-origin only (no CORS).** Set it ONLY if the frontend is ever hosted on a different origin than the API — the Vercel rewrites proxy `/api/*` and `/f/*` to the backend, so browser calls are same-origin and no CORS is needed. |
 | `TRUSTED_HOSTS` | Proxy hosts trusted for `X-Forwarded-For` (default `"*"`). The per-IP rate limits key on the first forwarded hop; behind Render's proxy that is the real client. Set it to the proxy hosts when they are known. |
 | `CLEANUP_SECRET` | Secret required as the `X-Cleanup-Secret` header on `POST /api/cleanup`. **Unset = the endpoint refuses every request (fail closed).** Render generates one via `backend/render.yaml`. |
@@ -116,4 +116,4 @@ Ideas and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 MIT — see [LICENSE](LICENSE). Copyright 2026 John Dhakal.
 
-*Not affiliated with IOE, Pulchowk Campus, or Tribhuvan University.*
+*Not affiliated with any college or university.*

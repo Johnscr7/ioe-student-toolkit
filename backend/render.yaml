@@ -1,4 +1,4 @@
-# Render Blueprint — IOE Student Toolkit (free web service)
+# Render Blueprint — LabDrop (free web service)
 # In the Render dashboard: New → Blueprint → point at this repo and
 # select backend/render.yaml. Set the secret env vars when prompted.
 # NOTE: this file lives in backend/ but paths below are relative to the
@@ -6,7 +6,7 @@
 
 services:
   - type: web
-    name: ioe-file-share
+    name: labdrop
     runtime: python
     plan: free
     buildCommand: pip install -r backend/requirements.txt
