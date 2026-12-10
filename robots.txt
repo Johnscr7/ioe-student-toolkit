@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /f/
+Disallow: /api/
+
+Sitemap: https://johndhakal.com.np/sitemap.xml

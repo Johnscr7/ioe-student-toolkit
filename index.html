@@ -3,9 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LabDrop — Secure Lab File Share for College Students</title>
+<title>Share Lab Files Securely with LabDrop | 24-Hour Links</title>
 <link rel="icon" type="image/png" href="/assets/favicon.png">
-<meta name="description" content="Share lab files securely: password-protected, expiring download links with QR codes. For college students.">
+<link rel="canonical" href="https://johndhakal.com.np/">
+<meta name="description" content="Share lab files securely: upload a lab file or folder and get a password-protected link that expires in 24 hours. Free, no sign-up, for college students.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Share Lab Files Securely with LabDrop | 24-Hour Links">
+<meta property="og:description" content="Upload a lab file or folder and get a password-protected link that expires in 24 hours. Free, no sign-up, for college students.">
+<meta property="og:url" content="https://johndhakal.com.np/">
+<meta property="og:image" content="https://johndhakal.com.np/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Share Lab Files Securely with LabDrop | 24-Hour Links">
+<meta name="twitter:description" content="Upload a lab file or folder and get a password-protected link that expires in 24 hours. Free, no sign-up, for college students.">
+<meta name="twitter:image" content="https://johndhakal.com.np/assets/og-image.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"LabDrop","applicationCategory":"FileSharingApplication","operatingSystem":"Web","url":"https://johndhakal.com.np/","description":"Share lab files securely: password-protected download links that expire after 24 hours, for college students.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"John Dhakal"}}
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
 <style type="text/tailwindcss">
@@ -72,8 +87,8 @@ html { scroll-behavior: smooth; }
     <div class="flex items-start gap-4">
       <img src="/assets/logo-icon.png" alt="" class="h-12 w-auto shrink-0" aria-hidden="true">
       <div>
-        <h1 class="text-2xl leading-tight font-semibold sm:text-[1.7rem]">LabDrop</h1>
-        <p class="mt-1 max-w-[52ch] text-sm text-white/85">Lab file share — upload your lab work, get a password-protected link that expires. No more photographing the lab PC screen.</p>
+        <h1 class="text-2xl leading-tight font-semibold sm:text-[1.7rem]">Share lab files securely with LabDrop</h1>
+        <p class="mt-1 max-w-[52ch] text-sm text-white/85">Upload your lab work and get a password-protected link that expires after 24 hours. Free, no sign-up. No more photographing the lab PC screen.</p>
       </div>
     </div>
   </div>
@@ -143,12 +158,67 @@ html { scroll-behavior: smooth; }
   </section>
 
   <section class="card mt-5">
-    <h2 class="card-title">How it works</h2>
+    <h2 class="card-title">Limits at a glance</h2>
+    <table class="mt-3 w-full text-sm">
+      <caption class="pb-2 text-left text-xs text-mist-500">Every LabDrop link follows the same limits.</caption>
+      <tbody>
+        <tr class="border-b border-mist-100">
+          <th scope="row" class="py-2 pr-4 text-left font-semibold">Max file size</th>
+          <td class="py-2 text-right font-mono tabular-nums">5 MB</td>
+        </tr>
+        <tr class="border-b border-mist-100">
+          <th scope="row" class="py-2 pr-4 text-left font-semibold">Link lifetime</th>
+          <td class="py-2 text-right font-mono tabular-nums">24 hours</td>
+        </tr>
+        <tr class="border-b border-mist-100">
+          <th scope="row" class="py-2 pr-4 text-left font-semibold">Wrong passwords before a link locks</th>
+          <td class="py-2 text-right font-mono tabular-nums">5</td>
+        </tr>
+        <tr class="border-b border-mist-100">
+          <th scope="row" class="py-2 pr-4 text-left font-semibold">File types</th>
+          <td class="py-2 text-right">PDF, DOCX, ZIP, images, code files</td>
+        </tr>
+        <tr>
+          <th scope="row" class="py-2 pr-4 text-left font-semibold">Sign-up</th>
+          <td class="py-2 text-right">None, no account needed</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card mt-5">
+    <h2 class="card-title">How does LabDrop work?</h2>
     <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-mist-500">
       <li>Your files are checked (type, size, malware scan) and then encrypted on the server with AES-256-GCM. Your password is never stored — it unlocks the file at download.</li>
       <li>The link is a random 32-character code, so it can't be guessed. After 5 wrong password tries the link locks.</li>
       <li>Expired links are deleted automatically. The server briefly sees your file in plain text while scanning and encrypting it — that is the honest trade-off of server-side scanning.</li>
     </ol>
+  </section>
+
+  <section class="card mt-5">
+    <h2 class="card-title">Questions students ask</h2>
+    <div class="mt-3 space-y-4 text-sm">
+      <div>
+        <h3 class="font-semibold">Is LabDrop free?</h3>
+        <p class="mt-1 text-mist-500">Yes. No sign-up, no payment, no account. If it helped you, you can support it below.</p>
+      </div>
+      <div>
+        <h3 class="font-semibold">How long does a download link last?</h3>
+        <p class="mt-1 text-mist-500">24 hours from upload. After that the link stops working and the file is deleted automatically.</p>
+      </div>
+      <div>
+        <h3 class="font-semibold">What files can I share?</h3>
+        <p class="mt-1 text-mist-500">PDF, DOCX, ZIP, images, and code files such as py, html, css, js, json and ipynb. One file or one zipped folder, up to 5 MB.</p>
+      </div>
+      <div>
+        <h3 class="font-semibold">What happens after 5 wrong passwords?</h3>
+        <p class="mt-1 text-mist-500">The link locks and no more password tries are accepted, so a stranger cannot guess their way in.</p>
+      </div>
+      <div>
+        <h3 class="font-semibold">Is my file really deleted after it expires?</h3>
+        <p class="mt-1 text-mist-500">Yes. Expired links and their files are removed automatically, usually within a day of expiring.</p>
+      </div>
+    </div>
   </section>
 
   <section class="card mt-5">
