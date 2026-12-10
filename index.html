@@ -10,9 +10,12 @@
 <body>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <div>
-      <h1>IOE Student Toolkit</h1>
-      <p class="subtitle">BCT &middot; IOE Pulchowk &middot; offline-first &middot; your data stays on your device</p>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">IOE</div>
+      <div>
+        <h1>IOE Student <em>Toolkit</em></h1>
+        <p class="subtitle">BCT &middot; IOE Pulchowk &middot; offline-first &middot; your data stays on your device</p>
+      </div>
     </div>
     <div class="today-box" id="todayBox">
       <span class="today-label">Today</span>
@@ -20,6 +23,14 @@
       <span id="todayDay">—</span>
     </div>
   </div>
+  <nav class="wrap topnav" aria-label="Sections">
+    <a href="#routineSection">Routine</a>
+    <a href="#assignmentSection">Assignments</a>
+    <a href="#examSection">Exams</a>
+    <a href="#subjectSection">Subjects</a>
+    <a href="#gpaSection">GPA</a>
+    <a href="#dataSection">Your data</a>
+  </nav>
 </header>
 
 <main class="wrap">
@@ -169,7 +180,7 @@
 </main>
 
 <footer class="wrap footer">
-  <p>IOE Student Toolkit &middot; free &amp; open source (MIT) &middot; Built for BCT students at IOE Pulchowk. Not affiliated with IOE or Tribhuvan University.</p>
+  <p><strong>IOE Student Toolkit</strong> &middot; free &amp; open source (MIT) &middot; Built for BCT students at IOE Pulchowk. Not affiliated with IOE or Tribhuvan University.</p>
 </footer>
 
 <script src="app.js"></script>
