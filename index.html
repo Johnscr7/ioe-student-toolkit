@@ -151,10 +151,65 @@ html { scroll-behavior: smooth; }
       <li>Expired links are deleted automatically. The server briefly sees your file in plain text while scanning and encrypting it — that is the honest trade-off of server-side scanning.</li>
     </ol>
   </section>
+
+  <section class="card mt-5">
+    <h2 class="card-title">Created by</h2>
+    <div class="mt-3 flex items-start gap-4">
+      <img src="/assets/john-dhakal.jpg" alt="John Dhakal" class="h-20 w-20 shrink-0 rounded-full border-2 border-gold-400 object-cover" loading="lazy">
+      <div>
+        <p class="font-bold text-ink">John Dhakal</p>
+        <p class="mt-1 text-sm text-mist-500">Computer Engineering student, building free tools for college students around the world.</p>
+        <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+          <a class="text-forest-700 underline" href="https://www.facebook.com/AslJohn1" target="_blank" rel="noopener">Facebook</a>
+          <a class="text-forest-700 underline" href="https://www.instagram.com/johndhakal/" target="_blank" rel="noopener">Instagram</a>
+          <a class="text-forest-700 underline" href="https://www.tiktok.com/@_johndhakal" target="_blank" rel="noopener">TikTok</a>
+          <a class="text-forest-700 underline" href="mailto:johndhakaldai@gmail.com">johndhakaldai@gmail.com</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card mt-5">
+    <h2 class="card-title">Support LabDrop</h2>
+    <p class="mt-2 text-sm text-mist-500">LabDrop is free and runs on free hosting. If it helped you, you can support the project — scan either QR code with your banking app.</p>
+    <div class="mt-3 grid grid-cols-2 gap-4">
+      <div class="flex flex-col items-center gap-2 text-center">
+        <img src="/assets/khalti-qr.png" alt="Khalti QR code to support John Dhakal" class="h-36 w-36 rounded-xl border border-mist-200 bg-white p-2 sm:h-40 sm:w-40" loading="lazy">
+        <p class="text-sm font-semibold text-ink">Khalti</p>
+        <p class="text-xs text-mist-500">John Dhakal</p>
+      </div>
+      <div class="flex flex-col items-center gap-2 text-center">
+        <img src="/assets/mobank-qr.png" alt="NIC Asia MoBank QR code to support John Dhakal" class="h-36 w-36 rounded-xl border border-mist-200 bg-white p-2 sm:h-40 sm:w-40" loading="lazy">
+        <p class="text-sm font-semibold text-ink">NIC Asia MoBank</p>
+        <p class="text-xs text-mist-500">John Dhakal</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card mt-5">
+    <h2 class="card-title">Contact — collaborate or say hi</h2>
+    <p class="mt-2 text-sm text-mist-500">Want to collaborate, report a bug, or suggest a feature? Send a message — it opens in your email app, addressed to John.</p>
+    <form id="contactForm" class="mt-3 space-y-3">
+      <div>
+        <label for="cName" class="text-sm font-semibold text-ink">Your name</label>
+        <input id="cName" type="text" required autocomplete="name" class="mt-1 w-full rounded-lg border border-mist-300 px-3 py-2 text-sm" placeholder="Your name">
+      </div>
+      <div>
+        <label for="cEmail" class="text-sm font-semibold text-ink">Your email</label>
+        <input id="cEmail" type="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-mist-300 px-3 py-2 text-sm" placeholder="you@college.edu">
+      </div>
+      <div>
+        <label for="cMsg" class="text-sm font-semibold text-ink">Message</label>
+        <textarea id="cMsg" required rows="4" class="mt-1 w-full rounded-lg border border-mist-300 px-3 py-2 text-sm" placeholder="Hi John, I'd like to collaborate on…"></textarea>
+      </div>
+      <button type="submit" class="rounded-lg bg-forest-700 px-4 py-2 text-sm font-bold text-white hover:bg-forest-600">Send message</button>
+      <p id="contactNote" class="hidden text-sm text-mist-500">Your email app should have opened with the message ready to send.</p>
+    </form>
+  </section>
 </main>
 
 <footer class="mx-auto max-w-3xl px-5 pt-2 pb-9 text-center text-sm text-mist-500">
-  <p><strong class="text-forest-700">LabDrop</strong> &middot; free &amp; open source (MIT) &middot; Built for college students. Not affiliated with any college or university.</p>
+  <p><strong class="text-forest-700">LabDrop</strong> &middot; free &amp; open source (MIT) &middot; Built for college students around the world. Not affiliated with any college or university.</p>
 </footer>
 
 <script>
@@ -334,6 +389,19 @@ $("copyBtn").addEventListener("click", async () => {
     $("linkOut").select();
     document.execCommand("copy");
   }
+});
+
+// Contact form: no backend, no tracking — it composes an email to the
+// creator in the visitor's own email app.
+$("contactForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = $("cName").value.trim();
+  const email = $("cEmail").value.trim();
+  const msg = $("cMsg").value.trim();
+  const subject = encodeURIComponent("LabDrop — message from " + name);
+  const body = encodeURIComponent(msg + "\n\n— " + name + " (" + email + ")");
+  window.location.href = "mailto:johndhakaldai@gmail.com?subject=" + subject + "&body=" + body;
+  $("contactNote").classList.remove("hidden");
 });
 </script>
 </body>

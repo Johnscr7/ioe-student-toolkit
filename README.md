@@ -6,6 +6,17 @@ A free, open-source tool for college students.
 
 **The fix:** upload the lab files (or a whole folder) here, set a password, and get a short link + QR code. Open the link on your phone, scan the QR, enter the password, download the file. The link expires automatically after 1 day.
 
+## Created by
+
+**John Dhakal** — Computer Engineering student, building free tools for college students around the world.
+
+- Facebook: https://www.facebook.com/AslJohn1
+- Instagram: https://www.instagram.com/johndhakal/
+- TikTok: https://www.tiktok.com/@_johndhakal
+- Email (collaborations, bugs, ideas): johndhakaldai@gmail.com
+
+**Support LabDrop:** the site shows QR codes for Khalti and NIC Asia MoBank — scan either with your banking app to support the project. LabDrop is free and runs on free hosting.
+
 ## How it works
 
 1. **Drop a zipped lab folder** (max 5 MB). Zip the folder on the lab PC first, or drop a whole folder here and it gets zipped in your browser before upload.

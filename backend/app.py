@@ -287,7 +287,11 @@ def content_disposition(filename: str) -> str:
 # The frontend (index.html at the repo root) is served by the / route
 # below. There used to be a StaticFiles mount serving the whole repo
 # root here; it is gone — no unauthenticated directory listing of the
-# repository is exposed.
+# repository is exposed. Only the small public assets/ directory
+# (creator photo, support QR) is served, nothing else.
+from fastapi.staticfiles import StaticFiles
+
+app.mount("/assets", StaticFiles(directory=ROOT_DIR / "assets"), name="assets")
 
 
 # ------------------------------------------------------- crypto helpers
