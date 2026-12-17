@@ -85,9 +85,19 @@ def main():
         body = r.json()
         check("id is 32 hex chars", len(body["id"]) == 32
               and all(c in "0123456789abcdef" for c in body["id"]))
-        check("expires ~24h out",
+        check("expires ~7d out by default",
               abs((datetime.fromisoformat(body["expires_at"])
-                   - datetime.now(timezone.utc)).total_seconds() - 86400) < 120)
+                   - datetime.now(timezone.utc)).total_seconds() - 7 * 86400) < 120)
+        r1 = client.post("/api/upload",
+                         files={"file": ("lab.py", data, "text/plain")},
+                         data={"password": "ram@2026", "expiry_days": "1"})
+        check("expiry_days=1 honoured", r1.status_code == 200 and abs(
+            (datetime.fromisoformat(r1.json()["expires_at"])
+             - datetime.now(timezone.utc)).total_seconds() - 86400) < 120, r1.text)
+        rbad = client.post("/api/upload",
+                           files={"file": ("lab.py", data, "text/plain")},
+                           data={"password": "ram@2026", "expiry_days": "30"})
+        check("expiry_days=30 rejected", rbad.status_code == 400, rbad.text)
         check("scan_status recorded", body["scan_status"] in ("clean", "unavailable"))
         check("blob stored encrypted (not plaintext)",
               store.blobs[body["id"]] != data)

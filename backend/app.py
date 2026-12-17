@@ -523,6 +523,7 @@ async def upload(
     request: Request,
     file: UploadFile = File(...),
     password: str = Form(...),
+    expiry_days: int = Form(7),
 ):
     check_upload_rate_limit(request)
 
@@ -539,8 +540,9 @@ async def upload(
 
     if not password or len(password) < 4:
         raise HTTPException(400, "Password must be at least 4 characters.")
-    # Links are valid for 1 day only — no expiry choice.
-    expiry_days = 1
+    # Uploader chooses link lifetime: 1, 3 or 7 days (default 7).
+    if expiry_days not in (1, 3, 7):
+        raise HTTPException(400, "Expiry must be 1, 3 or 7 days.")
 
     filename = Path(file.filename or "upload").name
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""

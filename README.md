@@ -4,7 +4,7 @@ A free, open-source tool for college students.
 
 **The problem:** after a lab, students have one week to submit the lab assignment. The lab computers don't have their social media apps logged in, so getting files off the lab PC means photographing the screen — tedious and boring.
 
-**The fix:** upload the lab files (or a whole folder) here, set a password, and get a short link + QR code. Open the link on your phone, scan the QR, enter the password, download the file. The link expires automatically after 1 day.
+**The fix:** upload the lab files (or a whole folder) here, set a password, and get a short link + QR code. Open the link on your phone, scan the QR, enter the password, download the file. The link expires automatically after 1, 3 or 7 days, chosen by the uploader (default 7).
 
 ## Created by
 
@@ -20,7 +20,7 @@ A free, open-source tool for college students.
 ## How it works
 
 1. **Drop a zipped lab folder** (max 5 MB). Zip the folder on the lab PC first, or drop a whole folder here and it gets zipped in your browser before upload.
-2. **Set a password.** Every link expires after 24 hours — no expiry choice.
+2. **Set a password.** Choose link expiry: 1, 3 or 7 days (default 7).
 3. **Get a link** like `https://your-host/f/9f2c…a41b` plus a QR code. Share the link and the password **separately**.
 4. Anyone with the link + password can download. After **5 wrong password tries** the link locks. Expired links are deleted automatically.
 
@@ -45,7 +45,7 @@ A free, open-source tool for college students.
 |---|---|---|
 | Frontend (`index.html`) | Vercel (free) | Static page, Tailwind via CDN. `/api/*` and `/f/*` are rewritten to the backend (see `vercel.json`). |
 | Backend (FastAPI) | Render (free web service) | Stateless — no local disk or SQLite. See `backend/render.yaml`. Sleeps after 15 min idle; first request after a quiet spell takes ~30–60 s to wake. |
-| Metadata + encrypted blobs | Supabase (free) | Postgres table `public.shares` + private Storage bucket `blobs`. Schema in `backend/supabase_schema.sql`. 1 GB storage — about 200 max-size (5 MB) files at once, with 1-day expiry and auto-cleanup. Free projects pause after 7 days of inactivity and can be resumed from the dashboard. |
+| Metadata + encrypted blobs | Supabase (free) | Postgres table `public.shares` + private Storage bucket `blobs`. Schema in `backend/supabase_schema.sql`. 1 GB storage — about 200 max-size (5 MB) files at once, with up to 7-day expiry and auto-cleanup. Free projects pause after 7 days of inactivity and can be resumed from the dashboard. |
 
 ## Run it locally
 
@@ -79,7 +79,7 @@ Required environment variables (see `backend/.env.example`):
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/api/upload` | POST | Multipart `file` + `password`. Returns the link, id, filename, size, SHA-256, scan status, expiry (24 h). |
+| `/api/upload` | POST | Multipart `file` + `password` + optional `expiry_days` (1, 3 or 7, default 7). Returns the link, id, filename, size, SHA-256, scan status, expiry. |
 | `/api/info/<id>` | GET | Filename, size, expiry, scan status. No sensitive data. |
 | `/api/download/<id>` | POST | JSON `{"password": "..."}`. Returns the file as an attachment. Wrong password → 403 and counts toward the 5-attempt lockout. |
 | `/api/qr/<id>` | GET | PNG QR code of the full download URL. |
