@@ -234,6 +234,103 @@ def main():
                         headers={"Content-Type": "application/json"})
         check("oversize download body -> 413", r.status_code == 413, r.text)
 
+
+        print("email sending (mocked, no real emails)")
+        # Fresh rate-limit buckets for this section.
+        app_module._uploads.clear()
+        app_module._downloads.clear()
+        app_module._emails.clear()
+        sent_mail = []
+        real_send = app_module.send_email
+        def fake_send(to, subject, html_body, text_body, reply_to=""):
+            sent_mail.append({"to": to, "subject": subject, "html": html_body,
+                              "text": text_body, "reply_to": reply_to})
+            return "sent"
+        app_module.send_email = fake_send
+        try:
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026",
+                                  "sender_email": "sender@college.edu",
+                                  "receiver_emails": "friend@college.edu, teacher@college.edu",
+                                  "message": "Here is <b>my lab</b> & notes"})
+            check("email upload 200", r.status_code == 200, r.text)
+            check("email_status sent", r.json()["email_status"] == "sent")
+            check("receivers counted", r.json()["receivers"] == 2)
+            check("one email batch sent", len(sent_mail) == 1)
+            check("email addressed to both receivers",
+                  sent_mail[0]["to"] == ["friend@college.edu", "teacher@college.edu"])
+            check("email contains download link", "/f/" in sent_mail[0]["html"]
+                  and "/f/" in sent_mail[0]["text"])
+            check("email never contains password",
+                  "ram@2026" not in sent_mail[0]["html"]
+                  and "ram@2026" not in sent_mail[0]["text"])
+            check("message escaped in html",
+                  "&lt;b&gt;my lab&lt;/b&gt; &amp; notes" in sent_mail[0]["html"]
+                  and "<b>my lab</b>" not in sent_mail[0]["html"])
+            check("reply_to is sender", sent_mail[0]["reply_to"] == "sender@college.edu")
+            email_id = r.json()["id"]
+            check("sender stored on share",
+                  store.rows[email_id]["sender_email"] == "sender@college.edu")
+            check("download_notified starts false",
+                  store.rows[email_id]["download_notified"] is False)
+
+            print("first-download notification, once only")
+            r = client.post(f"/api/download/{email_id}", json={"password": "ram@2026"})
+            check("download with sender 200", r.status_code == 200, r.text)
+            check("notification emailed to sender", len(sent_mail) == 2
+                  and sent_mail[1]["to"] == ["sender@college.edu"])
+            check("download_notified now true",
+                  store.rows[email_id]["download_notified"] is True)
+            r = client.post(f"/api/download/{email_id}", json={"password": "ram@2026"})
+            check("second download sends no notification", len(sent_mail) == 2)
+
+            print("email validation")
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026",
+                                  "receiver_emails": "not-an-email"})
+            check("bad receiver email -> 400", r.status_code == 400, r.text)
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026",
+                                  "sender_email": "nope"})
+            check("bad sender email -> 400", r.status_code == 400, r.text)
+            many = ", ".join(f"u{i}@college.edu" for i in range(6))
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026", "receiver_emails": many})
+            check("6 receivers -> 400", r.status_code == 400, r.text)
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026", "message": "x" * 1001})
+            check("overlong message -> 400", r.status_code == 400, r.text)
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026"})
+            check("no receivers -> email not_requested",
+                  r.status_code == 200 and r.json()["email_status"] == "not_requested")
+        finally:
+            app_module.send_email = real_send
+
+        print("email unconfigured skips gracefully")
+        import os
+        saved_key = os.environ.pop("RESEND_API_KEY", None)
+        try:
+            check("send_email without key -> skipped",
+                  app_module.send_email(["a@b.edu"], "s", "<p>h</p>", "t") == "skipped")
+            app_module._uploads.clear()
+            app_module._emails.clear()
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026",
+                                  "receiver_emails": "friend@college.edu"})
+            check("upload still works, email skipped",
+                  r.status_code == 200 and r.json()["email_status"] == "skipped", r.text)
+        finally:
+            if saved_key is not None:
+                os.environ["RESEND_API_KEY"] = saved_key
+
         print("index page serves")
         r = client.get("/")
         check("GET / 200 + has API_BASE", r.status_code == 200

@@ -24,7 +24,12 @@ Env vars (never hardcode, never commit — see backend/.env):
     TRUSTED_HOSTS (comma-separated proxy hosts for X-Forwarded-For,
         default "*" — trust the Render proxy),
     CLEANUP_SECRET (required as X-Cleanup-Secret on POST /api/cleanup;
-        unset = endpoint refuses everything).
+        unset = endpoint refuses everything),
+    RESEND_API_KEY (optional; enables emailing the download link to
+        receivers and a first-download notification to the sender.
+        Unset = emails are skipped gracefully, uploads still work),
+    EMAIL_FROM (optional sender for those emails, default
+        "LabDrop <onboarding@resend.dev>").
 
 Run locally:
     uvicorn app:app --host 0.0.0.0 --port 8000
@@ -34,6 +39,7 @@ Cleanup (delete expired blobs + rows):
 """
 
 import hashlib
+import html
 import io
 import json
 import os
@@ -82,6 +88,10 @@ MAX_FAILED_ATTEMPTS = 5
 MAX_DOWNLOAD_BODY_BYTES = 4 * 1024           # a password needs only a few KB
 UPLOAD_LIMIT_PER_HOUR = 10
 DOWNLOAD_LIMIT_PER_HOUR = 20
+EMAIL_LIMIT_PER_HOUR = 10
+MAX_RECEIVERS = 5
+MAX_MESSAGE_CHARS = 1000
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 LINK_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 CLEANUP_SECRET = os.environ.get("CLEANUP_SECRET", "")
 ALLOWED_EXTENSIONS = {
@@ -506,6 +516,131 @@ def check_download_rate_limit(request: Request):
     )
 
 
+_emails: dict[str, list[float]] = {}  # ip -> [epoch seconds of email batches]
+
+
+def check_email_rate_limit(request: Request):
+    _check_rate_limit(
+        _emails, _client_ip(request), EMAIL_LIMIT_PER_HOUR,
+        "Email limit reached: 10 email sends per hour per IP.",
+    )
+
+
+# ------------------------------------------------------- email (Resend)
+def parse_emails(raw: str) -> list[str]:
+    """Split a receiver field on commas/semicolons/newlines, validate,
+    dedupe, cap at MAX_RECEIVERS. Raises HTTPException on bad input."""
+    parts = [p.strip() for p in re.split(r"[,;\n]+", raw or "") if p.strip()]
+    seen: list[str] = []
+    for addr in parts:
+        if not EMAIL_RE.match(addr) or len(addr) > 254:
+            raise HTTPException(400, f"Invalid email address: {addr}")
+        if addr.lower() not in [a.lower() for a in seen]:
+            seen.append(addr)
+    if len(seen) > MAX_RECEIVERS:
+        raise HTTPException(400, f"At most {MAX_RECEIVERS} receiver emails.")
+    return seen
+
+
+def validate_sender_email(raw: str) -> str:
+    addr = (raw or "").strip()
+    if addr and (not EMAIL_RE.match(addr) or len(addr) > 254):
+        raise HTTPException(400, "Invalid sender email address.")
+    return addr
+
+
+def send_email(to: list[str], subject: str, html_body: str,
+               text_body: str, reply_to: str = "") -> str:
+    """Send one email via the Resend API. Returns sent/skipped/failed.
+
+    Never raises: email is a notification, not the product. With no
+    RESEND_API_KEY configured it logs and returns "skipped" so uploads
+    and downloads keep working before email is activated."""
+    api_key = os.environ.get("RESEND_API_KEY", "").strip()
+    if not api_key:
+        print("[email] RESEND_API_KEY not set, skipping email to", to)
+        return "skipped"
+    payload = {
+        "from": os.environ.get("EMAIL_FROM", "LabDrop <onboarding@resend.dev>"),
+        "to": to,
+        "subject": subject,
+        "html": html_body,
+        "text": text_body,
+    }
+    if reply_to:
+        payload["reply_to"] = reply_to
+    try:
+        req = urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=json.dumps(payload).encode(),
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            resp.read()
+        return "sent"
+    except Exception as exc:  # noqa: BLE001 - notification must not break flow
+        print(f"[email] send failed: {exc}")
+        return "failed"
+
+
+def email_receivers(receivers: list[str], sender_email: str, message: str,
+                    filename: str, size: int, url: str,
+                    expires_at: datetime) -> str:
+    """Email receivers the download link. Never the file, never the
+    password: the sender shares the password separately."""
+    expiry = expires_at.strftime("%d %b %Y, %H:%M UTC")
+    size_kb = max(1, round(size / 1024))
+    note_html = ""
+    note_text = ""
+    if message:
+        note_html = (
+            '<p style="margin:16px 0;padding:12px 16px;background:#f4f6f3;'
+            'border-radius:12px;color:#14201b">'
+            + html.escape(message).replace("\n", "<br>") + "</p>"
+        )
+        note_text = "\nMessage from the sender:\n" + message + "\n"
+    from_line = f" from {html.escape(sender_email)}" if sender_email else ""
+    html_body = f"""<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#14201b">
+<h1 style="font-size:20px;margin:0 0 8px">You received a file on LabDrop</h1>
+<p style="color:#64706a;margin:0">A file was shared with you{from_line}.</p>
+{note_html}
+<p style="margin:16px 0"><span style="font-weight:bold">{html.escape(filename)}</span>
+<span style="color:#64706a">({size_kb} KB, link expires {expiry})</span></p>
+<p><a href="{html.escape(url, quote=True)}" style="display:inline-block;background:#0b5c40;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:bold">Download file</a></p>
+<p style="color:#64706a;font-size:13px">You will need the password the sender set. It is never sent by email, ask the sender for it separately. After 5 wrong password tries the link locks.</p>
+<p style="color:#64706a;font-size:13px">LabDrop, free secure file sharing for students.</p>
+</div>"""
+    text_body = (
+        "You received a file on LabDrop.\n"
+        + (f"Sender: {sender_email}\n" if sender_email else "")
+        + note_text
+        + f"\nFile: {filename} ({size_kb} KB)\n"
+        + f"Download: {url}\nLink expires: {expiry}\n"
+        + "You will need the password the sender set. It is never sent "
+          "by email, ask the sender for it separately.\n"
+    )
+    return send_email(receivers, f"LabDrop: {filename} shared with you",
+                      html_body, text_body, reply_to=sender_email)
+
+
+def email_download_notification(sender_email: str, filename: str) -> str:
+    """Tell the sender their file was downloaded (first time only,
+    tracked by the download_notified flag on the share row)."""
+    html_body = f"""<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#14201b">
+<h1 style="font-size:20px;margin:0 0 8px">Your LabDrop file was downloaded</h1>
+<p style="color:#64706a">Good news: <span style="font-weight:bold;color:#14201b">{html.escape(filename)}</span> was just downloaded from your LabDrop link.</p>
+<p style="color:#64706a;font-size:13px">This notification is sent once, on the first download. LabDrop, free secure file sharing for students.</p>
+</div>"""
+    text_body = (f"Your LabDrop file {filename} was just downloaded.\n"
+                 "This notification is sent once, on the first download.\n")
+    return send_email([sender_email], f"LabDrop: {filename} was downloaded",
+                      html_body, text_body)
+
+
 # ------------------------------------------------------- routes
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
@@ -524,6 +659,9 @@ async def upload(
     file: UploadFile = File(...),
     password: str = Form(...),
     expiry_days: int = Form(7),
+    sender_email: str = Form(""),
+    receiver_emails: str = Form(""),
+    message: str = Form(""),
 ):
     check_upload_rate_limit(request)
 
@@ -543,6 +681,13 @@ async def upload(
     # Uploader chooses link lifetime: 1, 3 or 7 days (default 7).
     if expiry_days not in (1, 3, 7):
         raise HTTPException(400, "Expiry must be 1, 3 or 7 days.")
+    sender_email = validate_sender_email(sender_email)
+    receivers = parse_emails(receiver_emails)
+    message = (message or "").strip()
+    if len(message) > MAX_MESSAGE_CHARS:
+        raise HTTPException(400, f"Message is too long (max {MAX_MESSAGE_CHARS} characters).")
+    if receivers:
+        check_email_rate_limit(request)
 
     filename = Path(file.filename or "upload").name
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
@@ -583,23 +728,44 @@ async def upload(
 
     store = get_store()
     store.upload_blob(link_id, enc["blob"])
+    record = {
+        "id": link_id,
+        "salt": enc["salt"].hex(),
+        "nonce": enc["nonce"].hex(),
+        "sha256": enc["sha256"],
+        "filename": filename,
+        "size": len(data),
+        "scan_status": scan_status,
+        "expires_at": expires_at.isoformat(),
+        "failed_attempts": 0,
+    }
+    # Email fields live in columns added later (see supabase_schema.sql).
+    # If the live table has not been migrated yet, retry without them so
+    # uploads never break; email still sends for this upload, only the
+    # first-download notification needs the stored sender address.
+    email_record = dict(record)
+    email_record.update({
+        "sender_email": sender_email or None,
+        "receiver_emails": ",".join(receivers) or None,
+        "message": message or None,
+        "download_notified": False,
+    })
     try:
-        store.insert_share({
-            "id": link_id,
-            "salt": enc["salt"].hex(),
-            "nonce": enc["nonce"].hex(),
-            "sha256": enc["sha256"],
-            "filename": filename,
-            "size": len(data),
-            "scan_status": scan_status,
-            "expires_at": expires_at.isoformat(),
-            "failed_attempts": 0,
-        })
+        store.insert_share(email_record)
     except Exception:
-        store.delete_blob(link_id)  # don't leave an orphaned blob
-        raise
+        try:
+            store.insert_share(record)
+        except Exception:
+            store.delete_blob(link_id)  # don't leave an orphaned blob
+            raise
 
     url = f"{PUBLIC_BASE_URL}/f/{link_id}"
+    email_status = "not_requested"
+    if receivers:
+        email_status = email_receivers(
+            receivers, sender_email, message, filename, len(data), url,
+            expires_at,
+        )
     return {
         "id": link_id,
         "url": url,
@@ -608,6 +774,8 @@ async def upload(
         "sha256": enc["sha256"],
         "scan_status": scan_status,
         "expires_at": expires_at.isoformat(),
+        "email_status": email_status,
+        "receivers": len(receivers),
     }
 
 
@@ -692,6 +860,18 @@ async def download(link_id: str, request: Request):
         )
     if hashlib.sha256(data).hexdigest() != row["sha256"]:
         raise HTTPException(500, "File failed its integrity check.")
+
+    # First-download notification to the sender, once. Only marked
+    # notified when the email actually sent, so a transient failure
+    # or unconfigured email retries on a later download instead of
+    # being lost. Missing column (pre-migration row) is fine.
+    sender = row.get("sender_email")
+    if sender and not row.get("download_notified"):
+        if email_download_notification(sender, row["filename"]) == "sent":
+            try:
+                store.update_share(link_id, {"download_notified": True})
+            except Exception:
+                pass
 
     return Response(
         content=data,

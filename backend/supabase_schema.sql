@@ -38,3 +38,11 @@ grant execute on function public.increment_failed_attempts(text) to service_role
 -- Storage bucket for the encrypted blobs (create in the dashboard:
 -- Storage → New bucket → name "blobs", Private). The backend uploads
 -- one object per share at "<link-id>.bin".
+
+-- Email sending (TransferNow-style upgrade): sender/receiver/message
+-- stored on the share, download_notified tracks the one-time
+-- first-download email to the sender. Safe to re-run on a live table.
+alter table public.shares add column if not exists sender_email text;
+alter table public.shares add column if not exists receiver_emails text;
+alter table public.shares add column if not exists message text;
+alter table public.shares add column if not exists download_notified boolean not null default false;

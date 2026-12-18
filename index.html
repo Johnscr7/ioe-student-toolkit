@@ -3,23 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Share Lab Files Securely with LabDrop | Links up to 7 Days</title>
+<title>Share Lab Files Securely with LabDrop | Send by Email or Link</title>
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="canonical" href="https://johndhakal.com.np/">
-<meta name="description" content="Share lab files securely: upload a lab file or folder and get a password-protected link that expires in 1, 3 or 7 days, your choice. Free, no sign-up, for college students.">
+<meta name="description" content="Share lab files securely: send by email or get a password-protected link that expires in 1, 3 or 7 days, your choice. Free, no sign-up, for college students.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Share Lab Files Securely with LabDrop | Links up to 7 Days">
-<meta property="og:description" content="Upload a lab file or folder and get a password-protected link that expires in 1, 3 or 7 days, your choice. Free, no sign-up, for college students.">
+<meta property="og:title" content="Share Lab Files Securely with LabDrop | Send by Email or Link">
+<meta property="og:description" content="Send lab files by email or get a password-protected link that expires in 1, 3 or 7 days, your choice. Free, no sign-up, for college students.">
 <meta property="og:url" content="https://johndhakal.com.np/">
 <meta property="og:image" content="https://johndhakal.com.np/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Share Lab Files Securely with LabDrop | Links up to 7 Days">
-<meta name="twitter:description" content="Upload a lab file or folder and get a password-protected link that expires in 1, 3 or 7 days, your choice. Free, no sign-up, for college students.">
+<meta name="twitter:title" content="Share Lab Files Securely with LabDrop | Send by Email or Link">
+<meta name="twitter:description" content="Send lab files by email or get a password-protected link that expires in 1, 3 or 7 days, your choice. Free, no sign-up, for college students.">
 <meta name="twitter:image" content="https://johndhakal.com.np/assets/og-image.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"LabDrop","applicationCategory":"FileSharingApplication","operatingSystem":"Web","url":"https://johndhakal.com.np/","description":"Share lab files securely: password-protected download links that expire after 1, 3 or 7 days, for college students.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"John Dhakal"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"LabDrop","applicationCategory":"FileSharingApplication","operatingSystem":"Web","url":"https://johndhakal.com.np/","description":"Share lab files securely: send by email or get a password-protected download link that expires after 1, 3 or 7 days, for college students.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"John Dhakal"}}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js" integrity="sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
@@ -31,6 +31,7 @@
   --color-forest-800: #0a4a37;
   --color-forest-700: #0b5c40;
   --color-forest-600: #0e7a54;
+  --color-forest-500: #12a06e;
   --color-forest-100: #dcefe6;
   --color-forest-50: #eef7f2;
   --color-mist-50: #f4f6f3;
@@ -42,7 +43,7 @@
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-mist-200 bg-white p-5 shadow-[0_1px_2px_rgba(16,32,24,.05),0_4px_16px_rgba(16,32,24,.06)] sm:p-6;
+    @apply rounded-3xl border border-white/70 bg-white p-5 shadow-[0_2px_6px_rgba(16,32,24,.06),0_18px_44px_rgba(16,32,24,.12)] sm:p-6;
   }
   .card-title {
     @apply flex items-center gap-2 text-lg font-semibold text-ink;
@@ -52,119 +53,203 @@
     @apply h-2 w-2 shrink-0 rounded-[4px] bg-forest-700;
   }
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-mist-200 bg-white px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-mist-50 active:translate-y-px;
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-mist-200 bg-white px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-mist-50 active:translate-y-px;
   }
   .btn.primary {
     @apply border-forest-700 bg-forest-700 text-white hover:border-forest-900 hover:bg-forest-900;
   }
-  .btn.danger {
-    @apply border-red-200 text-red-700 hover:bg-red-50;
-  }
   .btn.small {
-    @apply px-2.5 py-1 text-xs;
+    @apply px-3 py-1 text-xs;
   }
   .field {
     @apply flex flex-col gap-1.5 text-sm font-semibold text-ink;
   }
   .field input,
   .field select,
+  .field textarea,
   .input {
-    @apply w-full rounded-lg border border-mist-200 bg-white px-3 py-2.5 text-sm font-normal text-ink outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-600/25;
+    @apply w-full rounded-xl border border-mist-200 bg-white px-3.5 py-2.5 text-sm font-normal text-ink outline-none transition-shadow placeholder:text-mist-500/70 focus:border-forest-600 focus:ring-4 focus:ring-forest-600/15;
   }
   .badge {
     @apply font-mono text-xs whitespace-nowrap text-mist-500 tabular-nums;
   }
   .badge.warn { @apply text-amber-700; }
   .badge.bad { @apply text-red-700; }
+  .toggle-btn {
+    @apply flex-1 cursor-pointer rounded-full px-4 py-2.5 text-sm font-semibold text-mist-500 transition-colors;
+  }
+  .toggle-btn.active {
+    @apply bg-forest-700 text-white shadow;
+  }
 }
 html { scroll-behavior: smooth; }
+body {
+  background:
+    radial-gradient(720px 420px at 12% -80px, rgba(18,160,110,.20), transparent 65%),
+    radial-gradient(760px 460px at 92% -60px, rgba(56,150,220,.18), transparent 65%),
+    linear-gradient(180deg, #eef6f1 0%, #f4f6f3 340px, #f4f6f3 100%);
+}
 </style>
 </head>
-<body class="bg-mist-50 font-sans text-ink antialiased">
+<body class="font-sans text-ink antialiased">
 
-<header class="bg-forest-950 pb-6 text-white">
-  <div class="mx-auto max-w-3xl px-5 pt-8">
-    <div class="flex items-start gap-4">
-      <img src="/assets/logo-icon.png" alt="" class="h-12 w-auto shrink-0" aria-hidden="true">
-      <div>
-        <h1 class="text-2xl leading-tight font-semibold sm:text-[1.7rem]">Share lab files securely with LabDrop</h1>
-        <p class="mt-1 max-w-[52ch] text-sm text-white/85">Upload your lab work and get a password-protected link that expires after 1, 3 or 7 days, your choice. Free, no sign-up. No more photographing the lab PC screen.</p>
-      </div>
-    </div>
-  </div>
+<header class="mx-auto flex max-w-5xl items-center justify-between px-5 pt-6">
+  <a href="/" class="flex items-center gap-3">
+    <img src="/assets/logo-icon.png" alt="" class="h-10 w-auto" aria-hidden="true">
+    <span class="text-xl font-bold tracking-tight">LabDrop</span>
+  </a>
+  <nav class="hidden items-center gap-6 text-sm font-semibold text-mist-500 sm:flex">
+    <a href="#how" class="hover:text-forest-700">How it works</a>
+    <a href="#limits" class="hover:text-forest-700">Limits</a>
+    <a href="#creator" class="hover:text-forest-700">Created by</a>
+  </nav>
+  <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-forest-700 shadow-sm">Free, no sign-up</span>
 </header>
 
-<main class="mx-auto max-w-3xl px-5 py-6">
-  <section class="card">
-    <h2 class="card-title">Share a lab file</h2>
-    <p class="mt-1 font-mono text-xs leading-relaxed text-mist-500">Zip your lab folder, then drop the .zip here (or drop a whole folder and it gets zipped in your browser). Max 5 MB. Allowed: pdf, docx, zip, images, and programming files — py, c, cpp, h, html, css, js, ts, jsx, tsx, json, ipynb, java, go, rs, php, rb, sh, sql, md, txt, xml, yaml, csv.</p>
-
-    <!-- Drop zone -->
-    <div id="dropZone" class="mt-4 cursor-pointer rounded-xl border-2 border-dashed border-mist-200 bg-mist-50 px-4 py-10 text-center transition-colors hover:border-forest-600 hover:bg-forest-50" tabindex="0" role="button" aria-label="Choose files or a folder">
-      <p class="text-base font-semibold">Drop files or a folder here</p>
-      <p class="mt-1 text-sm text-mist-500">or click to browse</p>
-      <div class="mt-4 flex flex-wrap justify-center gap-2">
-        <button type="button" id="browseFilesBtn" class="btn primary">Choose files</button>
-        <button type="button" id="browseFolderBtn" class="btn">Choose a folder</button>
-      </div>
-      <input type="file" id="fileInput" multiple hidden>
-      <input type="file" id="folderInput" webkitdirectory hidden>
+<main class="mx-auto max-w-5xl px-5">
+  <!-- Hero + transfer card -->
+  <section class="grid items-start gap-8 pt-10 pb-4 lg:grid-cols-[1fr_460px] lg:pt-14">
+    <div class="pt-2 text-center lg:pt-10 lg:text-left">
+      <h1 class="text-4xl leading-tight font-bold tracking-tight sm:text-5xl">Send lab files, <span class="text-forest-700">simply and securely.</span></h1>
+      <p class="mx-auto mt-4 max-w-[52ch] text-base text-mist-500 lg:mx-0">Drop your lab file or folder, set a password, and send it by email or share a link. It expires after 1, 3 or 7 days, your choice. No more photographing the lab PC screen.</p>
+      <ul class="mx-auto mt-7 grid max-w-md grid-cols-3 gap-3 text-center lg:mx-0">
+        <li class="rounded-2xl bg-white/80 px-2 py-3 shadow-sm">
+          <p class="text-lg font-bold text-forest-700">5 MB</p>
+          <p class="text-xs text-mist-500">per transfer, free</p>
+        </li>
+        <li class="rounded-2xl bg-white/80 px-2 py-3 shadow-sm">
+          <p class="text-lg font-bold text-forest-700">7 days</p>
+          <p class="text-xs text-mist-500">link lifetime, your choice</p>
+        </li>
+        <li class="rounded-2xl bg-white/80 px-2 py-3 shadow-sm">
+          <p class="text-lg font-bold text-forest-700">AES-256</p>
+          <p class="text-xs text-mist-500">encryption + password</p>
+        </li>
+      </ul>
+      <p class="mt-6 hidden text-sm text-mist-500 lg:block">Allowed: pdf, docx, zip, images, and programming files (py, c, cpp, h, html, css, js, ts, jsx, tsx, json, ipynb, java, go, rs, php, rb, sh, sql, md, txt, xml, yaml, csv).</p>
     </div>
 
-    <!-- Selected file -->
-    <div id="picked" class="mt-4 hidden rounded-lg border border-mist-200 bg-white px-4 py-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p id="pickedName" class="font-semibold"></p>
-          <p id="pickedSize" class="text-sm text-mist-500"></p>
+    <!-- Transfer card -->
+    <section class="card" aria-label="Send a file">
+      <div id="sendForm">
+        <div class="flex rounded-full bg-mist-100 p-1" role="tablist" aria-label="Send method">
+          <button type="button" id="modeEmailBtn" class="toggle-btn active" role="tab" aria-selected="true">Send by email</button>
+          <button type="button" id="modeLinkBtn" class="toggle-btn" role="tab" aria-selected="false">Get a link</button>
         </div>
-        <button type="button" id="clearPickedBtn" class="btn small">Remove</button>
-      </div>
-      <p id="zipNote" class="mt-1 hidden text-sm text-mist-500"></p>
-    </div>
 
-    <!-- Password + expiry -->
-    <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <label class="field">Download password
-        <input type="password" id="password" placeholder="Set a password for the link" autocomplete="new-password" minlength="4" required>
-      </label>
-      <label class="field">Link expires after
-        <select id="expiryDays" class="input">
-          <option value="1">1 day</option>
-          <option value="3">3 days</option>
-          <option value="7" selected>7 days</option>
-        </select>
-      </label>
-    </div>
-
-    <button type="button" id="uploadBtn" class="btn primary mt-5 w-full py-3 text-base" disabled>Upload &amp; create link</button>
-    <p id="uploadStatus" class="mt-3 hidden text-sm font-semibold"></p>
-    <p id="uploadError" class="mt-3 hidden rounded-lg bg-red-100 px-4 py-3 text-sm font-semibold text-red-700"></p>
-
-    <!-- Result -->
-    <div id="result" class="mt-6 hidden rounded-xl border border-forest-100 bg-forest-50 p-5">
-      <h3 class="text-base font-semibold">Your link is ready <span class="font-mono text-xs font-normal text-mist-500">· <span id="resExpiryDays">7</span>D</span></h3>
-      <div class="mt-3 flex flex-wrap items-center gap-2">
-        <input id="linkOut" readonly class="input flex-1 font-mono text-sm" value="">
-        <button type="button" id="copyBtn" class="btn primary">Copy link</button>
-      </div>
-      <div class="mt-4 flex flex-wrap items-start gap-5">
-        <img id="qrImg" alt="QR code for the download link" class="h-36 w-36 rounded-lg border border-mist-200 bg-white p-2">
-        <div class="text-sm">
-          <p><span class="font-semibold">File:</span> <span id="resName"></span></p>
-          <p><span class="font-semibold">Size:</span> <span id="resSize" class="font-mono tabular-nums"></span></p>
-          <p><span class="font-semibold">Expires:</span> <span id="resExpiry" class="font-mono tabular-nums"></span></p>
-          <p><span class="font-semibold">Malware scan:</span> <span id="resScan" class="badge"></span></p>
-          <p class="mt-2 text-mist-500">Anyone with this link <strong class="text-ink">and the password</strong> can download the file. Scan the QR code with your phone — no need to type the link.</p>
+        <!-- Drop zone -->
+        <div id="dropZone" class="mt-4 cursor-pointer rounded-2xl border-2 border-dashed border-mist-200 bg-mist-50 px-4 py-9 text-center transition-colors hover:border-forest-600 hover:bg-forest-50" tabindex="0" role="button" aria-label="Choose files or a folder">
+          <svg class="mx-auto h-10 w-10 text-forest-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+          <p class="mt-2 text-base font-semibold">Click or drag and drop your files here</p>
+          <p class="mt-1 text-sm text-mist-500">Files or a whole folder, max 5 MB. Folders zip in your browser.</p>
+          <div class="mt-4 flex flex-wrap justify-center gap-2">
+            <button type="button" id="browseFilesBtn" class="btn primary">Choose files</button>
+            <button type="button" id="browseFolderBtn" class="btn">Choose a folder</button>
+          </div>
+          <input type="file" id="fileInput" multiple hidden>
+          <input type="file" id="folderInput" webkitdirectory hidden>
         </div>
+
+        <!-- Selected file -->
+        <div id="picked" class="mt-4 hidden rounded-2xl border border-mist-200 bg-white px-4 py-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-forest-50 text-forest-700">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              </span>
+              <div>
+                <p id="pickedName" class="font-semibold break-all"></p>
+                <p id="pickedSize" class="text-sm text-mist-500"></p>
+              </div>
+            </div>
+            <button type="button" id="clearPickedBtn" class="btn small">Remove</button>
+          </div>
+          <p id="zipNote" class="mt-1 hidden text-sm text-mist-500"></p>
+        </div>
+
+        <!-- Email fields -->
+        <div id="emailFields" class="mt-5 space-y-4">
+          <label class="field">Your email
+            <input type="email" id="senderEmail" placeholder="you@college.edu" autocomplete="email">
+            <span class="text-xs font-normal text-mist-500">Optional. We email you once when your file is first downloaded.</span>
+          </label>
+          <label class="field">Send to
+            <input type="text" id="receiverEmails" placeholder="friend@college.edu, teacher@college.edu" autocomplete="off">
+            <span class="text-xs font-normal text-mist-500">Up to 5 email addresses, separated by commas. They get the download link, never the file or the password.</span>
+          </label>
+          <label class="field">Message
+            <textarea id="message" rows="3" maxlength="1000" placeholder="Hi, here is my lab file..."></textarea>
+          </label>
+        </div>
+
+        <!-- Password + expiry -->
+        <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label class="field">Download password
+            <input type="password" id="password" placeholder="Set a password" autocomplete="new-password" minlength="4" required>
+          </label>
+          <label class="field">Link expires after
+            <select id="expiryDays" class="input">
+              <option value="1">1 day</option>
+              <option value="3">3 days</option>
+              <option value="7" selected>7 days</option>
+            </select>
+          </label>
+        </div>
+
+        <button type="button" id="uploadBtn" class="btn primary mt-5 w-full py-3.5 text-base" disabled>Transfer</button>
+
+        <!-- Progress -->
+        <div id="progressWrap" class="mt-4 hidden">
+          <div class="h-2.5 overflow-hidden rounded-full bg-mist-100">
+            <div id="progressBar" class="h-full w-0 rounded-full bg-forest-600 transition-all duration-200"></div>
+          </div>
+          <p id="uploadStatus" class="mt-2 text-sm font-semibold text-mist-500"></p>
+        </div>
+        <p id="uploadError" class="mt-3 hidden rounded-xl bg-red-100 px-4 py-3 text-sm font-semibold text-red-700"></p>
       </div>
-    </div>
+
+      <!-- Result -->
+      <div id="result" class="hidden">
+        <div class="text-center">
+          <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-forest-50 text-forest-700">
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </span>
+          <h2 class="mt-3 text-xl font-bold">Your transfer is ready</h2>
+          <p id="emailNote" class="mt-1 hidden text-sm text-mist-500"></p>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <input id="linkOut" readonly class="input flex-1 font-mono text-sm" value="">
+          <button type="button" id="copyBtn" class="btn primary">Copy link</button>
+        </div>
+        <div class="mt-5 flex flex-wrap items-start gap-5">
+          <img id="qrImg" alt="QR code for the download link" class="h-36 w-36 rounded-2xl border border-mist-200 bg-white p-2">
+          <div class="text-sm">
+            <p><span class="font-semibold">File:</span> <span id="resName" class="break-all"></span></p>
+            <p><span class="font-semibold">Size:</span> <span id="resSize" class="font-mono tabular-nums"></span></p>
+            <p><span class="font-semibold">Expires:</span> <span id="resExpiry" class="font-mono tabular-nums"></span> <span class="badge">(<span id="resExpiryDays">7</span>D)</span></p>
+            <p><span class="font-semibold">Malware scan:</span> <span id="resScan" class="badge"></span></p>
+            <p class="mt-2 text-mist-500">Anyone with this link and the password can download the file. Share the password separately, it is never sent by email. Scan the QR code with your phone, no need to type the link.</p>
+          </div>
+        </div>
+        <button type="button" id="againBtn" class="btn mt-5 w-full py-3">Send another file</button>
+      </div>
+    </section>
   </section>
 
-  <section class="card mt-5">
+  <section id="how" class="card mt-5">
+    <h2 class="card-title">How does LabDrop work?</h2>
+    <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-mist-500">
+      <li>Select your files or a folder. They are checked (type, size, malware scan) and then encrypted on the server with AES-256-GCM. Your password is never stored, it unlocks the file at download.</li>
+      <li>Fill in the form: send the download link by email to up to 5 people, or get a shareable link and QR code. Add a message if you like.</li>
+      <li>Confirm the transfer. The link is a random 32-character code, so it cannot be guessed. After 5 wrong password tries the link locks, and expired links are deleted automatically.</li>
+      <li>The honest trade-off: the server briefly sees your file in plain text while scanning and encrypting it. That is the cost of server-side scanning.</li>
+    </ol>
+  </section>
+
+  <section id="limits" class="card mt-5">
     <h2 class="card-title">Limits at a glance</h2>
     <table class="mt-3 w-full text-sm">
-      <caption class="pb-2 text-left text-xs text-mist-500">Every LabDrop link follows the same limits.</caption>
+      <caption class="pb-2 text-left text-xs text-mist-500">Every LabDrop transfer follows the same limits.</caption>
       <tbody>
         <tr class="border-b border-mist-100">
           <th scope="row" class="py-2 pr-4 text-left font-semibold">Max file size</th>
@@ -173,6 +258,10 @@ html { scroll-behavior: smooth; }
         <tr class="border-b border-mist-100">
           <th scope="row" class="py-2 pr-4 text-left font-semibold">Link lifetime</th>
           <td class="py-2 text-right font-mono tabular-nums">1, 3 or 7 days</td>
+        </tr>
+        <tr class="border-b border-mist-100">
+          <th scope="row" class="py-2 pr-4 text-left font-semibold">Email receivers</th>
+          <td class="py-2 text-right font-mono tabular-nums">Up to 5</td>
         </tr>
         <tr class="border-b border-mist-100">
           <th scope="row" class="py-2 pr-4 text-left font-semibold">Wrong passwords before a link locks</th>
@@ -191,20 +280,15 @@ html { scroll-behavior: smooth; }
   </section>
 
   <section class="card mt-5">
-    <h2 class="card-title">How does LabDrop work?</h2>
-    <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-mist-500">
-      <li>Your files are checked (type, size, malware scan) and then encrypted on the server with AES-256-GCM. Your password is never stored — it unlocks the file at download.</li>
-      <li>The link is a random 32-character code, so it can't be guessed. After 5 wrong password tries the link locks.</li>
-      <li>Expired links are deleted automatically. The server briefly sees your file in plain text while scanning and encrypting it — that is the honest trade-off of server-side scanning.</li>
-    </ol>
-  </section>
-
-  <section class="card mt-5">
     <h2 class="card-title">Questions students ask</h2>
     <div class="mt-3 space-y-4 text-sm">
       <div>
         <h3 class="font-semibold">Is LabDrop free?</h3>
         <p class="mt-1 text-mist-500">Yes. No sign-up, no payment, no account. If it helped you, you can support it below.</p>
+      </div>
+      <div>
+        <h3 class="font-semibold">How does sending by email work?</h3>
+        <p class="mt-1 text-mist-500">Add up to 5 receiver emails and LabDrop emails them the download link with your message. The file itself and the password are never emailed, share the password separately. If you add your own email, you get one notification when the file is first downloaded.</p>
       </div>
       <div>
         <h3 class="font-semibold">How long does a download link last?</h3>
@@ -225,7 +309,7 @@ html { scroll-behavior: smooth; }
     </div>
   </section>
 
-  <section class="card mt-5">
+  <section id="creator" class="card mt-5">
     <h2 class="card-title">Created by</h2>
     <div class="mt-3 flex items-start gap-4">
       <img src="/assets/john-dhakal.jpg" alt="John Dhakal" class="h-20 w-20 shrink-0 rounded-full border border-mist-200 object-cover" loading="lazy">
@@ -244,15 +328,15 @@ html { scroll-behavior: smooth; }
 
   <section class="card mt-5">
     <h2 class="card-title">Support LabDrop</h2>
-    <p class="mt-2 text-sm text-mist-500">LabDrop is free and runs on free hosting. If it helped you, you can support the project — scan either QR code with your banking app.</p>
+    <p class="mt-2 text-sm text-mist-500">LabDrop is free and runs on free hosting. If it helped you, you can support the project, scan either QR code with your banking app.</p>
     <div class="mt-3 grid grid-cols-2 gap-4">
       <div class="flex flex-col items-center gap-2 text-center">
-        <img src="/assets/khalti-qr.png" alt="Khalti QR code to support John Dhakal" class="h-36 w-36 rounded-lg border border-mist-200 bg-white p-2 sm:h-40 sm:w-40" loading="lazy">
+        <img src="/assets/khalti-qr.png" alt="Khalti QR code to support John Dhakal" class="h-36 w-36 rounded-2xl border border-mist-200 bg-white p-2 sm:h-40 sm:w-40" loading="lazy">
         <p class="text-sm font-semibold text-ink">Khalti</p>
         <p class="text-xs text-mist-500">John Dhakal</p>
       </div>
       <div class="flex flex-col items-center gap-2 text-center">
-        <img src="/assets/mobank-qr.png" alt="NIC Asia MoBank QR code to support John Dhakal" class="h-36 w-36 rounded-lg border border-mist-200 bg-white p-2 sm:h-40 sm:w-40" loading="lazy">
+        <img src="/assets/mobank-qr.png" alt="NIC Asia MoBank QR code to support John Dhakal" class="h-36 w-36 rounded-2xl border border-mist-200 bg-white p-2 sm:h-40 sm:w-40" loading="lazy">
         <p class="text-sm font-semibold text-ink">NIC Asia MoBank</p>
         <p class="text-xs text-mist-500">John Dhakal</p>
       </div>
@@ -260,20 +344,20 @@ html { scroll-behavior: smooth; }
   </section>
 
   <section class="card mt-5">
-    <h2 class="card-title">Contact — collaborate or say hi</h2>
-    <p class="mt-2 text-sm text-mist-500">Want to collaborate, report a bug, or suggest a feature? Send a message — it opens in your email app, addressed to John.</p>
+    <h2 class="card-title">Contact, collaborate or say hi</h2>
+    <p class="mt-2 text-sm text-mist-500">Want to collaborate, report a bug, or suggest a feature? Send a message, it opens in your email app, addressed to John.</p>
     <form id="contactForm" class="mt-3 space-y-3">
       <div>
         <label for="cName" class="text-sm font-semibold text-ink">Your name</label>
-        <input id="cName" type="text" required autocomplete="name" class="mt-1 w-full rounded-lg border border-mist-200 px-3 py-2 text-sm" placeholder="Your name">
+        <input id="cName" type="text" required autocomplete="name" class="input mt-1" placeholder="Your name">
       </div>
       <div>
         <label for="cEmail" class="text-sm font-semibold text-ink">Your email</label>
-        <input id="cEmail" type="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-mist-200 px-3 py-2 text-sm" placeholder="you@college.edu">
+        <input id="cEmail" type="email" required autocomplete="email" class="input mt-1" placeholder="you@college.edu">
       </div>
       <div>
         <label for="cMsg" class="text-sm font-semibold text-ink">Message</label>
-        <textarea id="cMsg" required rows="4" class="mt-1 w-full rounded-lg border border-mist-200 px-3 py-2 text-sm" placeholder="Hi John, I'd like to collaborate on…"></textarea>
+        <textarea id="cMsg" required rows="4" class="input mt-1" placeholder="Hi John, I would like to collaborate on..."></textarea>
       </div>
       <button type="submit" class="btn primary">Send message</button>
       <p id="contactNote" class="hidden text-sm text-mist-500">Your email app should have opened with the message ready to send.</p>
@@ -281,8 +365,8 @@ html { scroll-behavior: smooth; }
   </section>
 </main>
 
-<footer class="mx-auto max-w-3xl px-5 pt-2 pb-9 text-center text-sm text-mist-500">
-  <p><strong class="text-forest-700">LabDrop</strong> &middot; free &amp; open source (MIT) &middot; Built for college students around the world. Not affiliated with any college or university.</p>
+<footer class="mx-auto max-w-5xl px-5 pt-8 pb-9 text-center text-sm text-mist-500">
+  <p><span class="font-semibold text-forest-700">LabDrop</span> &middot; free &amp; open source (MIT) &middot; Built for college students around the world. Not affiliated with any college or university.</p>
 </footer>
 
 <script>
@@ -294,6 +378,7 @@ const ALLOWED = new Set(["pdf", "docx", "zip", "py", "c", "cpp", "h", "hpp", "ht
 const API_BASE = (window.__API_BASE__ || "").replace(/\/$/, "");
 const $ = (id) => document.getElementById(id);
 let picked = null; // {name, blob, size}
+let mode = "email"; // "email" | "link"
 
 function fmt(n) {
   if (n < 1024) return n + " B";
@@ -308,9 +393,22 @@ function showError(msg) {
 }
 function clearError() { $("uploadError").classList.add("hidden"); }
 
+function setMode(next) {
+  mode = next;
+  $("modeEmailBtn").classList.toggle("active", mode === "email");
+  $("modeLinkBtn").classList.toggle("active", mode === "link");
+  $("modeEmailBtn").setAttribute("aria-selected", mode === "email");
+  $("modeLinkBtn").setAttribute("aria-selected", mode === "link");
+  $("emailFields").classList.toggle("hidden", mode !== "email");
+  $("uploadBtn").textContent = mode === "email" ? "Transfer" : "Get a link";
+  clearError();
+}
+$("modeEmailBtn").addEventListener("click", () => setMode("email"));
+$("modeLinkBtn").addEventListener("click", () => setMode("link"));
+
 function setPicked(name, blob, zipNote) {
   if (blob.size > MAX_BYTES) {
-    showError(`"${name}" is ${fmt(blob.size)} — over the 5 MB limit.`);
+    showError(`"${name}" is ${fmt(blob.size)}, over the 5 MB limit.`);
     return;
   }
   picked = { name, blob, size: blob.size };
@@ -335,21 +433,20 @@ function checkFiles(files) {
     setPicked(list[0].name, list[0]);
     return;
   }
-  // Multiple files: zip them in the browser.
   zipFiles(list, list[0].name.replace(/\.[^.]+$/, "") + "-files.zip");
 }
 
 async function zipFiles(files, zipName) {
-  $("uploadStatus").textContent = "Zipping " + files.length + " files in your browser…";
-  $("uploadStatus").classList.remove("hidden");
+  $("progressWrap").classList.remove("hidden");
+  $("uploadStatus").textContent = "Zipping " + files.length + " files in your browser...";
   try {
     const zip = new JSZip();
     for (const f of files) zip.file(f.webkitRelativePath || f.name, f);
     const blob = await zip.generateAsync({ type: "blob" });
-    $("uploadStatus").classList.add("hidden");
+    $("progressWrap").classList.add("hidden");
     setPicked(zipName, blob, `Zipped ${files.length} files in your browser.`);
   } catch (e) {
-    $("uploadStatus").classList.add("hidden");
+    $("progressWrap").classList.add("hidden");
     showError("Could not zip the files: " + e.message);
   }
 }
@@ -393,7 +490,6 @@ $("dropZone").addEventListener("drop", (e) => {
   const items = [...(e.dataTransfer.items || [])];
   const entries = items.map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
   if (entries.length && entries.some(en => en.isDirectory)) {
-    // A folder was dropped: collect its files recursively.
     collectEntries(entries).then(files => files.length ? pickFolder(files) : showError("That folder is empty."));
   } else {
     checkFiles(e.dataTransfer.files);
@@ -417,23 +513,61 @@ async function collectEntries(entries) {
   return files;
 }
 
-$("uploadBtn").addEventListener("click", async () => {
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+$("uploadBtn").addEventListener("click", () => {
   clearError();
   const pw = $("password").value;
   if (!picked) { showError("Choose a file or folder first."); return; }
   if (!pw || pw.length < 4) { showError("Set a password of at least 4 characters."); return; }
+  const sender = $("senderEmail").value.trim();
+  const receivers = $("receiverEmails").value.trim();
+  if (mode === "email") {
+    if (sender && !EMAIL_RE.test(sender)) { showError("Your email address looks invalid."); return; }
+    const list = receivers.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+    if (!list.length) { showError("Add at least one receiver email, or switch to Get a link."); return; }
+    if (list.length > 5) { showError("At most 5 receiver emails."); return; }
+    const bad = list.find(a => !EMAIL_RE.test(a));
+    if (bad) { showError(`"${bad}" is not a valid email address.`); return; }
+  }
+
   const btn = $("uploadBtn");
   btn.disabled = true;
-  $("uploadStatus").textContent = "Uploading and encrypting…";
-  $("uploadStatus").classList.remove("hidden");
-  try {
-    const fd = new FormData();
-    fd.append("file", picked.blob, picked.name);
-    fd.append("password", pw);
-    fd.append("expiry_days", $("expiryDays").value);
-    const res = await fetch(API_BASE + "/api/upload", { method: "POST", body: fd });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || ("Upload failed (" + res.status + ")"));
+  $("progressWrap").classList.remove("hidden");
+  $("progressBar").style.width = "0%";
+  $("uploadStatus").textContent = "Uploading...";
+
+  const fd = new FormData();
+  fd.append("file", picked.blob, picked.name);
+  fd.append("password", pw);
+  fd.append("expiry_days", $("expiryDays").value);
+  if (mode === "email") {
+    fd.append("sender_email", sender);
+    fd.append("receiver_emails", receivers);
+    fd.append("message", $("message").value.trim());
+  }
+
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", API_BASE + "/api/upload");
+  xhr.upload.addEventListener("progress", (e) => {
+    if (e.lengthComputable) {
+      const pct = Math.round((e.loaded / e.total) * 100);
+      $("progressBar").style.width = pct + "%";
+      $("uploadStatus").textContent = pct < 100
+        ? "Uploading... " + pct + "%"
+        : "Encrypting and creating your link...";
+    }
+  });
+  xhr.addEventListener("load", () => {
+    btn.disabled = false;
+    let data = {};
+    try { data = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status < 200 || xhr.status >= 300) {
+      $("progressWrap").classList.add("hidden");
+      showError(data.detail || ("Upload failed (" + xhr.status + ")"));
+      return;
+    }
+    $("progressBar").style.width = "100%";
     const url = data.url.startsWith("http") ? data.url : window.location.origin + "/f/" + data.id;
     $("linkOut").value = url;
     $("qrImg").src = API_BASE + "/api/qr/" + data.id;
@@ -444,15 +578,38 @@ $("uploadBtn").addEventListener("click", async () => {
     const scan = $("resScan");
     scan.textContent = data.scan_status === "clean" ? "Clean" : data.scan_status === "unavailable" ? "Scan unavailable" : data.scan_status;
     scan.className = "badge" + (data.scan_status === "clean" ? "" : " warn");
+    const note = $("emailNote");
+    if (data.email_status === "sent") {
+      note.textContent = "Download link emailed to " + data.receivers + (data.receivers === 1 ? " receiver." : " receivers.");
+      note.classList.remove("hidden");
+    } else if (data.email_status === "skipped" || data.email_status === "failed") {
+      note.textContent = "Email could not be sent right now, so share this link yourself. Your transfer is safe.";
+      note.classList.remove("hidden");
+    } else {
+      note.classList.add("hidden");
+    }
+    $("sendForm").classList.add("hidden");
     $("result").classList.remove("hidden");
-    $("uploadStatus").textContent = "Done — share the link and the password (separately) with whoever needs the file.";
     $("result").scrollIntoView({ behavior: "smooth" });
-  } catch (e) {
-    showError(e.message);
-    $("uploadStatus").classList.add("hidden");
-  } finally {
+  });
+  xhr.addEventListener("error", () => {
     btn.disabled = false;
-  }
+    $("progressWrap").classList.add("hidden");
+    showError("Network error. The server may be waking up, try again in a minute.");
+  });
+  xhr.send(fd);
+});
+
+$("againBtn").addEventListener("click", () => {
+  picked = null;
+  $("picked").classList.add("hidden");
+  $("fileInput").value = ""; $("folderInput").value = "";
+  $("password").value = "";
+  $("progressWrap").classList.add("hidden");
+  $("uploadBtn").disabled = true;
+  $("result").classList.add("hidden");
+  $("sendForm").classList.remove("hidden");
+  clearError();
 });
 
 $("copyBtn").addEventListener("click", async () => {
@@ -466,15 +623,15 @@ $("copyBtn").addEventListener("click", async () => {
   }
 });
 
-// Contact form: no backend, no tracking — it composes an email to the
+// Contact form: no backend, no tracking. It composes an email to the
 // creator in the visitor's own email app.
 $("contactForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const name = $("cName").value.trim();
   const email = $("cEmail").value.trim();
   const msg = $("cMsg").value.trim();
-  const subject = encodeURIComponent("LabDrop — message from " + name);
-  const body = encodeURIComponent(msg + "\n\n— " + name + " (" + email + ")");
+  const subject = encodeURIComponent("LabDrop, message from " + name);
+  const body = encodeURIComponent(msg + "\n\n- " + name + " (" + email + ")");
   window.location.href = "mailto:johndhakaldai@gmail.com?subject=" + subject + "&body=" + body;
   $("contactNote").classList.remove("hidden");
 });
