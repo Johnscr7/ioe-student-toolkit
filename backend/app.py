@@ -576,12 +576,23 @@ def send_email(to: list[str], subject: str, html_body: str,
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
+                "User-Agent": "LabDrop/1.0",
+                "Accept": "application/json",
             },
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
             resp.read()
         return "sent"
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            body = json.loads(exc.read().decode(errors="replace"))
+            detail = str(body.get("message") or body.get("name") or "")[:300]
+        except Exception:
+            detail = "non-json error body"
+        print(f"[email] send failed: HTTP {exc.code} {detail}")
+        return "failed"
     except Exception as exc:  # noqa: BLE001 - notification must not break flow
         print(f"[email] send failed: {exc}")
         return "failed"
