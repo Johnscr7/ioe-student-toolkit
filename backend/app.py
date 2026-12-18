@@ -167,6 +167,21 @@ class SupabaseStore:
         )
         return res.data or []
 
+    # -- email registry ------------------------------------------------
+    def get_email_registry(self, emails: list[str]) -> list[dict]:
+        res = (
+            self.client.table("email_registry")
+            .select("*")
+            .in_("email", emails)
+            .execute()
+        )
+        return res.data or []
+
+    def upsert_email_registry(self, rows: list[dict]) -> None:
+        self.client.table("email_registry").upsert(
+            rows, on_conflict="email"
+        ).execute()
+
     # -- blobs ---------------------------------------------------------
     def upload_blob(self, link_id: str, data: bytes) -> None:
         self.client.storage.from_(self.bucket).upload(
@@ -549,6 +564,75 @@ def validate_sender_email(raw: str) -> str:
     return addr
 
 
+# ------------------------------------------------- email registry
+def build_registry_rows(existing: list[dict], sender_email: str,
+                        receivers: list[str], marketing_consent: bool,
+                        now_iso: str) -> list[dict]:
+    """Merge one transfer into email_registry rows (pure, testable).
+
+    Counts: sender +1 times_sent, each receiver +1 times_received.
+    Consent: only a sender who ticked the updates box grants it.
+    Receivers are stored with consent false and are never marketed to.
+    Existing consent is never cleared by an unticked box; ticking the
+    box again after unsubscribing counts as fresh consent.
+    """
+    deltas: dict[str, dict] = {}
+    if sender_email:
+        deltas[sender_email.lower()] = {
+            "sent": 1, "received": 0, "consent": bool(marketing_consent)}
+    for addr in receivers:
+        entry = deltas.setdefault(
+            addr.lower(), {"sent": 0, "received": 0, "consent": False})
+        entry["received"] += 1
+    old = {row["email"].lower(): row for row in existing}
+    rows = []
+    for email, delta in deltas.items():
+        prev = old.get(email, {})
+        consent = bool(prev.get("marketing_consent")) or delta["consent"]
+        consent_at = prev.get("consent_at")
+        unsubscribed = bool(prev.get("unsubscribed"))
+        if delta["consent"]:
+            if not prev.get("marketing_consent") or unsubscribed:
+                consent_at = now_iso
+            unsubscribed = False
+        rows.append({
+            "email": email,
+            "times_sent": int(prev.get("times_sent") or 0) + delta["sent"],
+            "times_received": int(prev.get("times_received") or 0)
+            + delta["received"],
+            "first_seen": prev.get("first_seen") or now_iso,
+            "last_seen": now_iso,
+            "marketing_consent": consent,
+            "consent_at": consent_at if consent else None,
+            "unsubscribed": unsubscribed,
+        })
+    return rows
+
+
+def record_emails(store, sender_email: str, receivers: list[str],
+                  marketing_consent: bool) -> str:
+    """Best-effort registry write. Returns recorded/skipped/failed.
+
+    Never raises: the transfer is the product, the registry is a list.
+    If the email_registry table has not been created yet, the upload
+    still succeeds and the miss is logged.
+    """
+    emails = sorted(({sender_email.lower()} if sender_email else set())
+                    | {addr.lower() for addr in receivers})
+    if not emails:
+        return "skipped"
+    try:
+        existing = store.get_email_registry(emails)
+        rows = build_registry_rows(
+            existing, sender_email, receivers, marketing_consent,
+            datetime.now(timezone.utc).isoformat())
+        store.upsert_email_registry(rows)
+        return "recorded"
+    except Exception as exc:  # noqa: BLE001 - registry must not break uploads
+        print(f"[registry] write failed (table missing?): {exc}")
+        return "failed"
+
+
 def send_email(to: list[str], subject: str, html_body: str,
                text_body: str, reply_to: str = "") -> str:
     """Send one email via the Resend API. Returns sent/skipped/failed.
@@ -673,6 +757,7 @@ async def upload(
     sender_email: str = Form(""),
     receiver_emails: str = Form(""),
     message: str = Form(""),
+    marketing_consent: bool = Form(False),
 ):
     check_upload_rate_limit(request)
 
@@ -770,6 +855,11 @@ async def upload(
             store.delete_blob(link_id)  # don't leave an orphaned blob
             raise
 
+    # Lasting email list, separate from the expiring share row.
+    # Sender recorded even on link-only uploads when provided.
+    registry_status = record_emails(
+        store, sender_email, receivers, marketing_consent)
+
     url = f"{PUBLIC_BASE_URL}/f/{link_id}"
     email_status = "not_requested"
     if receivers:
@@ -787,6 +877,7 @@ async def upload(
         "expires_at": expires_at.isoformat(),
         "email_status": email_status,
         "receivers": len(receivers),
+        "email_registry": registry_status,
     }
 
 

@@ -25,6 +25,8 @@ class FakeStore:
     def __init__(self):
         self.rows = {}
         self.blobs = {}
+        self.registry = {}
+        self.registry_broken = False
 
     def get_share(self, link_id):
         return self.rows.get(link_id)
@@ -57,6 +59,17 @@ class FakeStore:
 
     def delete_blob(self, link_id):
         self.blobs.pop(link_id, None)
+
+    def get_email_registry(self, emails):
+        if self.registry_broken:
+            raise RuntimeError("relation email_registry does not exist")
+        return [dict(self.registry[e]) for e in emails if e in self.registry]
+
+    def upsert_email_registry(self, rows):
+        if self.registry_broken:
+            raise RuntimeError("relation email_registry does not exist")
+        for row in rows:
+            self.registry[row["email"]] = dict(row)
 
 
 PASSED = []
@@ -330,6 +343,86 @@ def main():
         finally:
             if saved_key is not None:
                 os.environ["RESEND_API_KEY"] = saved_key
+
+        print("email registry + marketing consent")
+        app_module._uploads.clear()
+        app_module._emails.clear()
+        app_module.send_email = fake_send
+        try:
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026",
+                                  "sender_email": "Sender@College.edu",
+                                  "receiver_emails": "friend@college.edu",
+                                  "marketing_consent": "true"})
+            check("registry recorded", r.json()["email_registry"] == "recorded")
+            srow = store.registry["sender@college.edu"]
+            # sender@college.edu already sent once in the email section.
+            check("sender counted + consent true",
+                  srow["times_sent"] == 2 and srow["marketing_consent"] is True
+                  and srow["consent_at"] is not None
+                  and srow["unsubscribed"] is False)
+            frow = store.registry["friend@college.edu"]
+            check("receiver counted + consent false",
+                  frow["times_received"] >= 1
+                  and frow["marketing_consent"] is False
+                  and frow["consent_at"] is None)
+            # Second send, box unticked: counts grow, consent kept.
+            app_module._uploads.clear()
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026",
+                                  "sender_email": "sender@college.edu",
+                                  "receiver_emails": "sender@college.edu"})
+            srow = store.registry["sender@college.edu"]
+            check("counts increment, self-receive both roles",
+                  srow["times_sent"] == 3 and srow["times_received"] == 1)
+            check("unticked box keeps existing consent",
+                  srow["marketing_consent"] is True)
+            # Link-only upload with sender still records sender.
+            app_module._uploads.clear()
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026",
+                                  "sender_email": "linkonly@college.edu"})
+            check("link-only sender recorded",
+                  r.json()["email_registry"] == "recorded"
+                  and store.registry["linkonly@college.edu"]["times_sent"] == 1
+                  and store.registry["linkonly@college.edu"]["marketing_consent"] is False)
+            # No emails at all: skipped, upload fine.
+            app_module._uploads.clear()
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026"})
+            check("no emails -> registry skipped",
+                  r.status_code == 200 and r.json()["email_registry"] == "skipped")
+            # Table missing: upload still succeeds, status failed.
+            store.registry_broken = True
+            app_module._uploads.clear()
+            r = client.post("/api/upload",
+                            files={"file": ("lab.py", data, "text/plain")},
+                            data={"password": "ram@2026",
+                                  "sender_email": "sender@college.edu",
+                                  "receiver_emails": "friend@college.edu"})
+            check("registry table missing -> upload ok, failed status",
+                  r.status_code == 200 and r.json()["email_registry"] == "failed")
+            store.registry_broken = False
+            # Pure payload logic: unsubscribed + fresh tick re-consents.
+            rows = app_module.build_registry_rows(
+                [{"email": "a@b.edu", "times_sent": 3, "times_received": 0,
+                  "first_seen": "2026-01-01T00:00:00+00:00",
+                  "marketing_consent": True,
+                  "consent_at": "2026-01-01T00:00:00+00:00",
+                  "unsubscribed": True}],
+                "a@b.edu", [], True, "2026-12-18T00:00:00+00:00")
+            check("re-tick after unsubscribe re-consents",
+                  rows[0]["marketing_consent"] is True
+                  and rows[0]["unsubscribed"] is False
+                  and rows[0]["consent_at"] == "2026-12-18T00:00:00+00:00"
+                  and rows[0]["times_sent"] == 4
+                  and rows[0]["first_seen"] == "2026-01-01T00:00:00+00:00")
+        finally:
+            app_module.send_email = real_send
 
         print("index page serves")
         r = client.get("/")

@@ -173,6 +173,10 @@ body {
             <input type="email" id="senderEmail" placeholder="you@college.edu" autocomplete="email">
             <span class="text-xs font-normal text-mist-500">Optional. We email you once when your file is first downloaded.</span>
           </label>
+          <label class="flex items-start gap-2 text-sm text-mist-500">
+            <input type="checkbox" id="marketingConsent" class="mt-0.5">
+            <span>Email me LabDrop updates and tips. Optional, unsubscribe anytime.</span>
+          </label>
           <label class="field">Send to
             <input type="text" id="receiverEmails" placeholder="friend@college.edu, teacher@college.edu" autocomplete="off">
             <span class="text-xs font-normal text-mist-500">Up to 5 email addresses, separated by commas. They get the download link, never the file or the password.</span>
@@ -289,6 +293,10 @@ body {
       <div>
         <h3 class="font-semibold">How does sending by email work?</h3>
         <p class="mt-1 text-mist-500">Add up to 5 receiver emails and LabDrop emails them the download link with your message. The file itself and the password are never emailed, share the password separately. If you add your own email, you get one notification when the file is first downloaded.</p>
+      </div>
+      <div>
+        <h3 class="font-semibold">What happens to the email addresses?</h3>
+        <p class="mt-1 text-mist-500">Sender and receiver emails are saved in our database to run and improve LabDrop. They are never sold. We only send updates and tips to people who ticked the updates box, never to receivers, and you can unsubscribe anytime.</p>
       </div>
       <div>
         <h3 class="font-semibold">How long does a download link last?</h3>
@@ -545,6 +553,7 @@ $("uploadBtn").addEventListener("click", () => {
     fd.append("sender_email", sender);
     fd.append("receiver_emails", receivers);
     fd.append("message", $("message").value.trim());
+    fd.append("marketing_consent", $("marketingConsent").checked ? "true" : "false");
   }
 
   const xhr = new XMLHttpRequest();

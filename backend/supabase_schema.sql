@@ -46,3 +46,22 @@ alter table public.shares add column if not exists sender_email text;
 alter table public.shares add column if not exists receiver_emails text;
 alter table public.shares add column if not exists message text;
 alter table public.shares add column if not exists download_notified boolean not null default false;
+
+-- Email registry: lasting list of sender/receiver emails, separate
+-- from the expiring share row. Marketing consent only ever comes
+-- from a sender ticking the updates box; receivers are stored with
+-- marketing_consent false and must never be marketed to.
+-- RLS is enabled with no public policies, so only the backend
+-- service-role key (which bypasses RLS) can read or write it.
+create table if not exists public.email_registry (
+    email text primary key,
+    times_sent integer not null default 0,
+    times_received integer not null default 0,
+    first_seen timestamptz not null default now(),
+    last_seen timestamptz not null default now(),
+    marketing_consent boolean not null default false,
+    consent_at timestamptz,
+    unsubscribed boolean not null default false
+);
+
+alter table public.email_registry enable row level security;

@@ -105,6 +105,14 @@ Email is off until configured, and uploads work fine without it
 Receivers are emailed the download link and the sender's message only.
 The file and the password are never emailed.
 
+Sender and receiver emails are also saved in an `email_registry`
+table (see `backend/supabase_schema.sql`) with send/receive counts.
+Marketing consent is only recorded when a sender ticks the updates
+box on the upload form; receivers are stored with consent false.
+No marketing email is sent by this code, the table is a list only.
+Uploads work fine before the table is created, the registry write
+just logs and reports `email_registry: "failed"`.
+
 ## Cleanup of expired files
 
 Expired blobs + database rows are deleted on server startup. To run cleanup on demand:
