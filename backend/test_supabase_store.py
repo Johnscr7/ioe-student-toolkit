@@ -236,10 +236,13 @@ def main():
         r = client.get("/")
         check("CSP header on /",
               "content-security-policy" in r.headers)
+        # Only one CDN script remains (JSZip); the Tailwind CDN was
+        # removed in the plain-CSS redesign, so it must stay gone and
+        # the remaining script must keep its integrity hash.
         check("index scripts carry integrity hashes",
-              r.text.count('integrity="sha384-') == 2)
-        check("index tailwind pinned to 4.3.5",
-              "@tailwindcss/browser@4.3.5" in r.text)
+              r.text.count('integrity="sha384-') == 1)
+        check("index has no Tailwind CDN",
+              "@tailwindcss" not in r.text)
         check("no /static mount (repo root not served)",
               client.get("/static/backend/app.py").status_code == 404)
         big_body = b"x" * (8 * 1024)
@@ -255,9 +258,9 @@ def main():
         app_module._emails.clear()
         sent_mail = []
         real_send = app_module.send_email
-        def fake_send(to, subject, html_body, text_body, reply_to=""):
+        def fake_send(to, subject, html_body, text_body):
             sent_mail.append({"to": to, "subject": subject, "html": html_body,
-                              "text": text_body, "reply_to": reply_to})
+                              "text": text_body})
             return "sent"
         app_module.send_email = fake_send
         try:
@@ -281,22 +284,22 @@ def main():
             check("message escaped in html",
                   "&lt;b&gt;my lab&lt;/b&gt; &amp; notes" in sent_mail[0]["html"]
                   and "<b>my lab</b>" not in sent_mail[0]["html"])
-            check("reply_to is sender", sent_mail[0]["reply_to"] == "sender@college.edu")
+            check("posted sender_email ignored in email",
+                  "sender@college.edu" not in sent_mail[0]["html"]
+                  and "sender@college.edu" not in sent_mail[0]["text"])
             email_id = r.json()["id"]
-            check("sender stored on share",
-                  store.rows[email_id]["sender_email"] == "sender@college.edu")
-            check("download_notified starts false",
-                  store.rows[email_id]["download_notified"] is False)
+            check("sender_email not stored on share",
+                  "sender_email" not in store.rows[email_id]
+                  and "download_notified" not in store.rows[email_id])
+            check("sender_email not in registry",
+                  "sender@college.edu" not in store.registry)
 
-            print("first-download notification, once only")
+            print("download sends no notification")
             r = client.post(f"/api/download/{email_id}", json={"password": "ram@2026"})
-            check("download with sender 200", r.status_code == 200, r.text)
-            check("notification emailed to sender", len(sent_mail) == 2
-                  and sent_mail[1]["to"] == ["sender@college.edu"])
-            check("download_notified now true",
-                  store.rows[email_id]["download_notified"] is True)
+            check("download 200", r.status_code == 200, r.text)
+            check("no notification emailed on download", len(sent_mail) == 1)
             r = client.post(f"/api/download/{email_id}", json={"password": "ram@2026"})
-            check("second download sends no notification", len(sent_mail) == 2)
+            check("second download also sends nothing", len(sent_mail) == 1)
 
             print("email validation")
             r = client.post("/api/upload",
@@ -307,8 +310,12 @@ def main():
             r = client.post("/api/upload",
                             files={"file": ("lab.py", data, "text/plain")},
                             data={"password": "ram@2026",
-                                  "sender_email": "nope"})
-            check("bad sender email -> 400", r.status_code == 400, r.text)
+                                  "sender_email": "nope",
+                                  "marketing_consent": "true"})
+            check("legacy sender_email/marketing_consent ignored -> 200",
+                  r.status_code == 200
+                  and r.json()["email_registry"] == "skipped"
+                  and "nope" not in store.registry, r.text)
             many = ", ".join(f"u{i}@college.edu" for i in range(6))
             r = client.post("/api/upload",
                             files={"file": ("lab.py", data, "text/plain")},
@@ -344,11 +351,13 @@ def main():
             if saved_key is not None:
                 os.environ["RESEND_API_KEY"] = saved_key
 
-        print("email registry + marketing consent")
+        print("email registry (receivers only)")
         app_module._uploads.clear()
         app_module._emails.clear()
         app_module.send_email = fake_send
         try:
+            # Legacy sender fields posted again: still ignored, only the
+            # receiver is recorded, with consent false.
             r = client.post("/api/upload",
                             files={"file": ("lab.py", data, "text/plain")},
                             data={"password": "ram@2026",
@@ -356,39 +365,44 @@ def main():
                                   "receiver_emails": "friend@college.edu",
                                   "marketing_consent": "true"})
             check("registry recorded", r.json()["email_registry"] == "recorded")
-            srow = store.registry["sender@college.edu"]
-            # sender@college.edu already sent once in the email section.
-            check("sender counted + consent true",
-                  srow["times_sent"] == 2 and srow["marketing_consent"] is True
-                  and srow["consent_at"] is not None
-                  and srow["unsubscribed"] is False)
+            check("sender never recorded",
+                  "sender@college.edu" not in store.registry)
             frow = store.registry["friend@college.edu"]
             check("receiver counted + consent false",
                   frow["times_received"] >= 1
                   and frow["marketing_consent"] is False
                   and frow["consent_at"] is None)
-            # Second send, box unticked: counts grow, consent kept.
+            # An existing registry row keeps its consent fields and
+            # times_sent when that address later receives a file.
+            store.registry["vip@college.edu"] = {
+                "email": "vip@college.edu", "times_sent": 5,
+                "times_received": 2,
+                "first_seen": "2026-01-01T00:00:00+00:00",
+                "last_seen": "2026-01-01T00:00:00+00:00",
+                "marketing_consent": True,
+                "consent_at": "2026-01-01T00:00:00+00:00",
+                "unsubscribed": False}
             app_module._uploads.clear()
             r = client.post("/api/upload",
                             files={"file": ("lab.py", data, "text/plain")},
                             data={"password": "ram@2026",
-                                  "sender_email": "sender@college.edu",
-                                  "receiver_emails": "sender@college.edu"})
-            srow = store.registry["sender@college.edu"]
-            check("counts increment, self-receive both roles",
-                  srow["times_sent"] == 3 and srow["times_received"] == 1)
-            check("unticked box keeps existing consent",
-                  srow["marketing_consent"] is True)
-            # Link-only upload with sender still records sender.
+                                  "receiver_emails": "vip@college.edu"})
+            vrow = store.registry["vip@college.edu"]
+            check("existing consent/times_sent preserved, received +1",
+                  vrow["times_received"] == 3 and vrow["times_sent"] == 5
+                  and vrow["marketing_consent"] is True
+                  and vrow["consent_at"] == "2026-01-01T00:00:00+00:00"
+                  and vrow["first_seen"] == "2026-01-01T00:00:00+00:00")
+            # Link-only upload records nobody, even with a legacy
+            # sender_email posted.
             app_module._uploads.clear()
             r = client.post("/api/upload",
                             files={"file": ("lab.py", data, "text/plain")},
                             data={"password": "ram@2026",
                                   "sender_email": "linkonly@college.edu"})
-            check("link-only sender recorded",
-                  r.json()["email_registry"] == "recorded"
-                  and store.registry["linkonly@college.edu"]["times_sent"] == 1
-                  and store.registry["linkonly@college.edu"]["marketing_consent"] is False)
+            check("link-only upload records nobody",
+                  r.json()["email_registry"] == "skipped"
+                  and "linkonly@college.edu" not in store.registry)
             # No emails at all: skipped, upload fine.
             app_module._uploads.clear()
             r = client.post("/api/upload",
@@ -402,25 +416,34 @@ def main():
             r = client.post("/api/upload",
                             files={"file": ("lab.py", data, "text/plain")},
                             data={"password": "ram@2026",
-                                  "sender_email": "sender@college.edu",
                                   "receiver_emails": "friend@college.edu"})
             check("registry table missing -> upload ok, failed status",
                   r.status_code == 200 and r.json()["email_registry"] == "failed")
             store.registry_broken = False
-            # Pure payload logic: unsubscribed + fresh tick re-consents.
+            # Pure payload logic: receiver merge preserves a prior
+            # unsubscribed/consent state exactly.
             rows = app_module.build_registry_rows(
-                [{"email": "a@b.edu", "times_sent": 3, "times_received": 0,
+                [{"email": "a@b.edu", "times_sent": 3, "times_received": 1,
                   "first_seen": "2026-01-01T00:00:00+00:00",
                   "marketing_consent": True,
                   "consent_at": "2026-01-01T00:00:00+00:00",
                   "unsubscribed": True}],
-                "a@b.edu", [], True, "2026-12-18T00:00:00+00:00")
-            check("re-tick after unsubscribe re-consents",
-                  rows[0]["marketing_consent"] is True
-                  and rows[0]["unsubscribed"] is False
-                  and rows[0]["consent_at"] == "2026-12-18T00:00:00+00:00"
-                  and rows[0]["times_sent"] == 4
-                  and rows[0]["first_seen"] == "2026-01-01T00:00:00+00:00")
+                ["a@b.edu", "new@b.edu"], "2026-12-23T00:00:00+00:00")
+            by_email = {row["email"]: row for row in rows}
+            check("registry merge preserves existing consent state",
+                  by_email["a@b.edu"]["marketing_consent"] is True
+                  and by_email["a@b.edu"]["unsubscribed"] is True
+                  and by_email["a@b.edu"]["consent_at"]
+                  == "2026-01-01T00:00:00+00:00"
+                  and by_email["a@b.edu"]["times_sent"] == 3
+                  and by_email["a@b.edu"]["times_received"] == 2
+                  and by_email["a@b.edu"]["first_seen"]
+                  == "2026-01-01T00:00:00+00:00")
+            check("new receiver stored with consent false",
+                  by_email["new@b.edu"]["marketing_consent"] is False
+                  and by_email["new@b.edu"]["consent_at"] is None
+                  and by_email["new@b.edu"]["times_sent"] == 0
+                  and by_email["new@b.edu"]["times_received"] == 1)
         finally:
             app_module.send_email = real_send
 

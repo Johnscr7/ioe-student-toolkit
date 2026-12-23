@@ -26,9 +26,9 @@ Env vars (never hardcode, never commit — see backend/.env):
     CLEANUP_SECRET (required as X-Cleanup-Secret on POST /api/cleanup;
         unset = endpoint refuses everything),
     RESEND_API_KEY (optional; enables emailing the download link to
-        receivers and a first-download notification to the sender.
-        Unset = emails are skipped gracefully, uploads still work),
-    EMAIL_FROM (optional sender for those emails, default
+        receivers. Unset = emails are skipped gracefully, uploads
+        still work),
+    EMAIL_FROM (optional from-address for those emails, default
         "LabDrop <onboarding@resend.dev>").
 
 Run locally:
@@ -557,75 +557,54 @@ def parse_emails(raw: str) -> list[str]:
     return seen
 
 
-def validate_sender_email(raw: str) -> str:
-    addr = (raw or "").strip()
-    if addr and (not EMAIL_RE.match(addr) or len(addr) > 254):
-        raise HTTPException(400, "Invalid sender email address.")
-    return addr
 
 
 # ------------------------------------------------- email registry
-def build_registry_rows(existing: list[dict], sender_email: str,
-                        receivers: list[str], marketing_consent: bool,
+def build_registry_rows(existing: list[dict], receivers: list[str],
                         now_iso: str) -> list[dict]:
     """Merge one transfer into email_registry rows (pure, testable).
 
-    Counts: sender +1 times_sent, each receiver +1 times_received.
-    Consent: only a sender who ticked the updates box grants it.
-    Receivers are stored with consent false and are never marketed to.
-    Existing consent is never cleared by an unticked box; ticking the
-    box again after unsubscribing counts as fresh consent.
+    Each receiver gets +1 times_received. New receivers are stored
+    with marketing consent false and are never marketed to. Existing
+    rows keep their times_sent, consent, consent_at and unsubscribed
+    values untouched; nothing here grants or clears consent.
     """
-    deltas: dict[str, dict] = {}
-    if sender_email:
-        deltas[sender_email.lower()] = {
-            "sent": 1, "received": 0, "consent": bool(marketing_consent)}
+    deltas: dict[str, int] = {}
     for addr in receivers:
-        entry = deltas.setdefault(
-            addr.lower(), {"sent": 0, "received": 0, "consent": False})
-        entry["received"] += 1
+        deltas[addr.lower()] = deltas.get(addr.lower(), 0) + 1
     old = {row["email"].lower(): row for row in existing}
     rows = []
-    for email, delta in deltas.items():
+    for email, received in deltas.items():
         prev = old.get(email, {})
-        consent = bool(prev.get("marketing_consent")) or delta["consent"]
-        consent_at = prev.get("consent_at")
-        unsubscribed = bool(prev.get("unsubscribed"))
-        if delta["consent"]:
-            if not prev.get("marketing_consent") or unsubscribed:
-                consent_at = now_iso
-            unsubscribed = False
+        consent = bool(prev.get("marketing_consent"))
         rows.append({
             "email": email,
-            "times_sent": int(prev.get("times_sent") or 0) + delta["sent"],
+            "times_sent": int(prev.get("times_sent") or 0),
             "times_received": int(prev.get("times_received") or 0)
-            + delta["received"],
+            + received,
             "first_seen": prev.get("first_seen") or now_iso,
             "last_seen": now_iso,
             "marketing_consent": consent,
-            "consent_at": consent_at if consent else None,
-            "unsubscribed": unsubscribed,
+            "consent_at": prev.get("consent_at") if consent else None,
+            "unsubscribed": bool(prev.get("unsubscribed")),
         })
     return rows
 
 
-def record_emails(store, sender_email: str, receivers: list[str],
-                  marketing_consent: bool) -> str:
+def record_emails(store, receivers: list[str]) -> str:
     """Best-effort registry write. Returns recorded/skipped/failed.
 
     Never raises: the transfer is the product, the registry is a list.
     If the email_registry table has not been created yet, the upload
     still succeeds and the miss is logged.
     """
-    emails = sorted(({sender_email.lower()} if sender_email else set())
-                    | {addr.lower() for addr in receivers})
+    emails = sorted({addr.lower() for addr in receivers})
     if not emails:
         return "skipped"
     try:
         existing = store.get_email_registry(emails)
         rows = build_registry_rows(
-            existing, sender_email, receivers, marketing_consent,
-            datetime.now(timezone.utc).isoformat())
+            existing, receivers, datetime.now(timezone.utc).isoformat())
         store.upsert_email_registry(rows)
         return "recorded"
     except Exception as exc:  # noqa: BLE001 - registry must not break uploads
@@ -634,7 +613,7 @@ def record_emails(store, sender_email: str, receivers: list[str],
 
 
 def send_email(to: list[str], subject: str, html_body: str,
-               text_body: str, reply_to: str = "") -> str:
+               text_body: str) -> str:
     """Send one email via the Resend API. Returns sent/skipped/failed.
 
     Never raises: email is a notification, not the product. With no
@@ -651,8 +630,6 @@ def send_email(to: list[str], subject: str, html_body: str,
         "html": html_body,
         "text": text_body,
     }
-    if reply_to:
-        payload["reply_to"] = reply_to
     try:
         req = urllib.request.Request(
             "https://api.resend.com/emails",
@@ -682,11 +659,11 @@ def send_email(to: list[str], subject: str, html_body: str,
         return "failed"
 
 
-def email_receivers(receivers: list[str], sender_email: str, message: str,
+def email_receivers(receivers: list[str], message: str,
                     filename: str, size: int, url: str,
                     expires_at: datetime) -> str:
     """Email receivers the download link. Never the file, never the
-    password: the sender shares the password separately."""
+    password: that is shared separately by whoever uploaded it."""
     expiry = expires_at.strftime("%d %b %Y, %H:%M UTC")
     size_kb = max(1, round(size / 1024))
     note_html = ""
@@ -698,10 +675,9 @@ def email_receivers(receivers: list[str], sender_email: str, message: str,
             + html.escape(message).replace("\n", "<br>") + "</p>"
         )
         note_text = "\nMessage from the sender:\n" + message + "\n"
-    from_line = f" from {html.escape(sender_email)}" if sender_email else ""
     html_body = f"""<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#14201b">
 <h1 style="font-size:20px;margin:0 0 8px">You received a file on LabDrop</h1>
-<p style="color:#64706a;margin:0">A file was shared with you{from_line}.</p>
+<p style="color:#64706a;margin:0">A file was shared with you.</p>
 {note_html}
 <p style="margin:16px 0"><span style="font-weight:bold">{html.escape(filename)}</span>
 <span style="color:#64706a">({size_kb} KB, link expires {expiry})</span></p>
@@ -711,7 +687,6 @@ def email_receivers(receivers: list[str], sender_email: str, message: str,
 </div>"""
     text_body = (
         "You received a file on LabDrop.\n"
-        + (f"Sender: {sender_email}\n" if sender_email else "")
         + note_text
         + f"\nFile: {filename} ({size_kb} KB)\n"
         + f"Download: {url}\nLink expires: {expiry}\n"
@@ -719,21 +694,8 @@ def email_receivers(receivers: list[str], sender_email: str, message: str,
           "by email, ask the sender for it separately.\n"
     )
     return send_email(receivers, f"LabDrop: {filename} shared with you",
-                      html_body, text_body, reply_to=sender_email)
-
-
-def email_download_notification(sender_email: str, filename: str) -> str:
-    """Tell the sender their file was downloaded (first time only,
-    tracked by the download_notified flag on the share row)."""
-    html_body = f"""<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#14201b">
-<h1 style="font-size:20px;margin:0 0 8px">Your LabDrop file was downloaded</h1>
-<p style="color:#64706a">Good news: <span style="font-weight:bold;color:#14201b">{html.escape(filename)}</span> was just downloaded from your LabDrop link.</p>
-<p style="color:#64706a;font-size:13px">This notification is sent once, on the first download. LabDrop, free secure file sharing for students.</p>
-</div>"""
-    text_body = (f"Your LabDrop file {filename} was just downloaded.\n"
-                 "This notification is sent once, on the first download.\n")
-    return send_email([sender_email], f"LabDrop: {filename} was downloaded",
                       html_body, text_body)
+
 
 
 # ------------------------------------------------------- routes
@@ -759,6 +721,10 @@ async def upload(
     message: str = Form(""),
     marketing_consent: bool = Form(False),
 ):
+    # sender_email and marketing_consent are legacy fields from older
+    # cached pages. Accepted so those pages keep working, then ignored
+    # completely: never stored, never used.
+    del sender_email, marketing_consent
     check_upload_rate_limit(request)
 
     # Reject an oversized request before reading anything. The +1 MB
@@ -777,7 +743,6 @@ async def upload(
     # Uploader chooses link lifetime: 1, 3 or 7 days (default 7).
     if expiry_days not in (1, 3, 7):
         raise HTTPException(400, "Expiry must be 1, 3 or 7 days.")
-    sender_email = validate_sender_email(sender_email)
     receivers = parse_emails(receiver_emails)
     message = (message or "").strip()
     if len(message) > MAX_MESSAGE_CHARS:
@@ -835,16 +800,14 @@ async def upload(
         "expires_at": expires_at.isoformat(),
         "failed_attempts": 0,
     }
-    # Email fields live in columns added later (see supabase_schema.sql).
-    # If the live table has not been migrated yet, retry without them so
-    # uploads never break; email still sends for this upload, only the
-    # first-download notification needs the stored sender address.
+    # Receiver/message fields live in columns added later (see
+    # supabase_schema.sql). If the live table has not been migrated
+    # yet, retry without them so uploads never break; the receiver
+    # email still sends for this upload either way.
     email_record = dict(record)
     email_record.update({
-        "sender_email": sender_email or None,
         "receiver_emails": ",".join(receivers) or None,
         "message": message or None,
-        "download_notified": False,
     })
     try:
         store.insert_share(email_record)
@@ -856,16 +819,14 @@ async def upload(
             raise
 
     # Lasting email list, separate from the expiring share row.
-    # Sender recorded even on link-only uploads when provided.
-    registry_status = record_emails(
-        store, sender_email, receivers, marketing_consent)
+    # Receivers only; link-only uploads record nobody.
+    registry_status = record_emails(store, receivers)
 
     url = f"{PUBLIC_BASE_URL}/f/{link_id}"
     email_status = "not_requested"
     if receivers:
         email_status = email_receivers(
-            receivers, sender_email, message, filename, len(data), url,
-            expires_at,
+            receivers, message, filename, len(data), url, expires_at,
         )
     return {
         "id": link_id,
@@ -963,17 +924,6 @@ async def download(link_id: str, request: Request):
     if hashlib.sha256(data).hexdigest() != row["sha256"]:
         raise HTTPException(500, "File failed its integrity check.")
 
-    # First-download notification to the sender, once. Only marked
-    # notified when the email actually sent, so a transient failure
-    # or unconfigured email retries on a later download instead of
-    # being lost. Missing column (pre-migration row) is fine.
-    sender = row.get("sender_email")
-    if sender and not row.get("download_notified"):
-        if email_download_notification(sender, row["filename"]) == "sent":
-            try:
-                store.update_share(link_id, {"download_notified": True})
-            except Exception:
-                pass
 
     return Response(
         content=data,

@@ -121,8 +121,6 @@ h1 .quiet{color:var(--forest)}
 .field input::placeholder,.field textarea::placeholder{color:#7d8a82}
 .field input:focus,.field select:focus,.field textarea:focus,.input:focus{
   outline:3px solid rgba(11,92,64,.35);outline-offset:1px;border-color:var(--forest)}
-.consent{display:flex;gap:.6rem;align-items:flex-start;color:var(--muted);font-size:.95rem;cursor:pointer}
-.consent input{margin-top:.3rem;width:1.05rem;height:1.05rem;accent-color:var(--forest);flex:none}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:1.05rem}
 .progress{margin-top:1.1rem}
 .progress-track{height:.6rem;border-radius:999px;background:var(--forest-soft);overflow:hidden}
@@ -311,14 +309,6 @@ footer .foot-name{color:var(--ink);font-weight:680;letter-spacing:-.02em}
           </div>
 
           <div id="emailFields" class="fields">
-            <label class="field" for="senderEmail">Your email
-              <input type="email" id="senderEmail" placeholder="you@college.edu" autocomplete="email">
-              <span class="hint">Optional. We email you once when your file is first downloaded.</span>
-            </label>
-            <label class="consent" for="marketingConsent">
-              <input type="checkbox" id="marketingConsent">
-              <span>Email me LabDrop updates and tips. Optional, unsubscribe anytime.</span>
-            </label>
             <label class="field" for="receiverEmails">Send to
               <input type="text" id="receiverEmails" placeholder="friend@college.edu, teacher@college.edu" autocomplete="off">
               <span class="hint">Up to 5 email addresses, separated by commas. They get the download link, never the file or the password.</span>
@@ -383,7 +373,6 @@ footer .foot-name{color:var(--ink);font-weight:680;letter-spacing:-.02em}
           <ul class="plain-list">
             <li><strong>By email:</strong> up to 5 people get the download link with your message. The file and the password are never emailed.</li>
             <li><strong>By link:</strong> copy the link or let them scan the QR code with a phone.</li>
-            <li><strong>First download:</strong> if you added your email, you get one message when the file is first downloaded.</li>
           </ul>
         </div>
         <div class="example">
@@ -465,11 +454,11 @@ footer .foot-name{color:var(--ink);font-weight:680;letter-spacing:-.02em}
         </div>
         <div>
           <h3>How does sending by email work?</h3>
-          <p>Add up to 5 receiver emails and LabDrop emails them the download link with your message. The file itself and the password are never emailed, share the password separately. If you add your own email, you get one notification when the file is first downloaded.</p>
+          <p>Add up to 5 receiver emails and LabDrop emails them the download link with your message. The file itself and the password are never emailed, share the password separately.</p>
         </div>
         <div>
           <h3>What happens to the email addresses?</h3>
-          <p>Sender and receiver emails are saved in our database to run and improve LabDrop. They are never sold. We only send updates and tips to people who ticked the updates box, never to receivers, and you can unsubscribe anytime.</p>
+          <p>Only receiver emails are saved, to send them the download link for the transfer. They are never sold, and no marketing email is sent to them.</p>
         </div>
         <div>
           <h3>How long does a download link last?</h3>
@@ -706,15 +695,19 @@ async function collectEntries(entries) {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Wake the free backend as soon as the page opens. It sleeps after
+// ~15 idle minutes and a cold start can make the first upload fail;
+// this harmless lookup (unknown id, 404) starts the wake-up while the
+// user is still choosing a file. Result is ignored on purpose.
+fetch(API_BASE + "/api/info/00000000000000000000000000000000").catch(() => {});
+
 $("uploadBtn").addEventListener("click", () => {
   clearError();
   const pw = $("password").value;
   if (!picked) { showError("Choose a file or folder first."); return; }
   if (!pw || pw.length < 4) { showError("Set a password of at least 4 characters."); return; }
-  const sender = $("senderEmail").value.trim();
   const receivers = $("receiverEmails").value.trim();
   if (mode === "email") {
-    if (sender && !EMAIL_RE.test(sender)) { showError("Your email address looks invalid."); return; }
     const list = receivers.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
     if (!list.length) { showError("Add at least one receiver email, or switch to Get a link."); return; }
     if (list.length > 5) { showError("At most 5 receiver emails."); return; }
@@ -733,12 +726,11 @@ $("uploadBtn").addEventListener("click", () => {
   fd.append("password", pw);
   fd.append("expiry_days", $("expiryDays").value);
   if (mode === "email") {
-    fd.append("sender_email", sender);
     fd.append("receiver_emails", receivers);
     fd.append("message", $("message").value.trim());
-    fd.append("marketing_consent", $("marketingConsent").checked ? "true" : "false");
   }
 
+  const sendUpload = (triesLeft) => {
   const xhr = new XMLHttpRequest();
   xhr.open("POST", API_BASE + "/api/upload");
   xhr.upload.addEventListener("progress", (e) => {
@@ -751,14 +743,23 @@ $("uploadBtn").addEventListener("click", () => {
     }
   });
   xhr.addEventListener("load", () => {
-    btn.disabled = false;
     let data = {};
     try { data = JSON.parse(xhr.responseText); } catch {}
     if (xhr.status < 200 || xhr.status >= 300) {
+      // 502/503/504 here almost always means the free backend was
+      // still waking up. Retry instead of failing the user.
+      if ([502, 503, 504].includes(xhr.status) && triesLeft > 0) {
+        $("progressBar").style.width = "0%";
+        $("uploadStatus").textContent = "Server waking up, retrying...";
+        setTimeout(() => sendUpload(triesLeft - 1), 4000);
+        return;
+      }
+      btn.disabled = false;
       $("progressWrap").classList.add("hidden");
       showError(data.detail || ("Upload failed (" + xhr.status + ")"));
       return;
     }
+    btn.disabled = false;
     $("progressBar").style.width = "100%";
     const url = data.url.startsWith("http") ? data.url : window.location.origin + "/f/" + data.id;
     $("linkOut").value = url;
@@ -785,11 +786,19 @@ $("uploadBtn").addEventListener("click", () => {
     $("result").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   });
   xhr.addEventListener("error", () => {
+    if (triesLeft > 0) {
+      $("progressBar").style.width = "0%";
+      $("uploadStatus").textContent = "Server waking up, retrying...";
+      setTimeout(() => sendUpload(triesLeft - 1), 4000);
+      return;
+    }
     btn.disabled = false;
     $("progressWrap").classList.add("hidden");
     showError("Network error. The server may be waking up, try again in a minute.");
   });
   xhr.send(fd);
+  };
+  sendUpload(2);
 });
 
 $("againBtn").addEventListener("click", () => {

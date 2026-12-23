@@ -21,7 +21,7 @@ Support LabDrop: the site shows QR codes for Khalti and NIC Asia MoBank — scan
 
 1. Drop a zipped lab folder (max 5 MB). Zip the folder on the lab PC first, or drop a whole folder here and it gets zipped in your browser before upload.
 2. Set a password. Choose link expiry: 1, 3 or 7 days (default 7).
-3. Send by email to up to 5 receivers (they get the download link and your message, never the file or the password), or get a link like `https://your-host/f/9f2c…a41b` plus a QR code. Share the password separately. If you add your own email, you get one notification when the file is first downloaded.
+3. Send by email to up to 5 receivers (they get the download link and your message, never the file or the password), or get a link like `https://your-host/f/9f2c…a41b` plus a QR code. Share the password separately.
 4. Anyone with the link + password can download. After 5 wrong password tries the link locks. Expired links are deleted automatically.
 
 ## Security
@@ -79,7 +79,7 @@ Required environment variables (see `backend/.env.example`):
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/api/upload` | POST | Multipart `file` + `password` + optional `expiry_days` (1, 3 or 7, default 7), `sender_email`, `receiver_emails` (up to 5, comma-separated), `message` (max 1000 chars). Returns the link, id, filename, size, SHA-256, scan status, expiry, `email_status` (sent/skipped/failed/not_requested) and receiver count. |
+| `/api/upload` | POST | Multipart `file` + `password` + optional `expiry_days` (1, 3 or 7, default 7), `receiver_emails` (up to 5, comma-separated), `message` (max 1000 chars). Returns the link, id, filename, size, SHA-256, scan status, expiry, `email_status` (sent/skipped/failed/not_requested) and receiver count. |
 | `/api/info/<id>` | GET | Filename, size, expiry, scan status. No sensitive data. |
 | `/api/download/<id>` | POST | JSON `{"password": "..."}`. Returns the file as an attachment. Wrong password → 403 and counts toward the 5-attempt lockout. |
 | `/api/qr/<id>` | GET | PNG QR code of the full download URL. |
@@ -96,20 +96,20 @@ Email is off until configured, and uploads work fine without it
    and `EMAIL_FROM` (for example `LabDrop <noreply@johndhakal.com.np>`).
 3. Run the new column statements at the end of
    `backend/supabase_schema.sql` in the Supabase SQL editor, so the
-   sender address is stored for the first-download notification.
-   Uploads still work before this step, only the notification needs it.
+   receiver addresses and message are stored with the share.
+   Uploads still work before this step.
 4. Note: Resend's default sender `onboarding@resend.dev` only delivers
    to the Resend account owner's own email. Verify your domain in
    Resend (DNS records) to email anyone.
 
-Receivers are emailed the download link and the sender's message only.
+Receivers are emailed the download link and the message only.
 The file and the password are never emailed.
 
-Sender and receiver emails are also saved in an `email_registry`
-table (see `backend/supabase_schema.sql`) with send/receive counts.
-Marketing consent is only recorded when a sender ticks the updates
-box on the upload form; receivers are stored with consent false.
-No marketing email is sent by this code, the table is a list only.
+Receiver emails are also saved in an `email_registry` table (see
+`backend/supabase_schema.sql`) with receive counts. Receivers are
+stored with marketing consent false, and no marketing email is sent
+by this code, the table is a list only. The uploader's own email is
+never asked for or stored.
 Uploads work fine before the table is created, the registry write
 just logs and reports `email_registry: "failed"`.
 
